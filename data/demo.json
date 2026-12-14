@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "siteVersion": "0.1.0-alpha.1",
+  "raids": [
+    {
+      "raidId": "UCOB",
+      "nameZh": "絕巴哈姆特",
+      "nameEn": "The Unending Coil of Bahamut (Ultimate)",
+      "releaseOrder": 1,
+      "accent": "#b89c6c",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "UWU",
+      "nameZh": "絕神兵破壞作戰",
+      "nameEn": "The Weapon’s Refrain (Ultimate)",
+      "releaseOrder": 2,
+      "accent": "#67d5bc",
+      "status": "cleared",
+      "startDate": "2026-10-26",
+      "firstClearDate": "2026-12-10",
+      "teamClearDate": "2026-12-10",
+      "clearTitle": "破壞絕 究極武器之人",
+      "coverImage": null,
+      "firstClearSession": 20,
+      "reportedPartySize": 8,
+      "rosterConfirmed": true,
+      "description": "從火神到家長會，再到初通關。這是 URC 的第一段攻略旅程。",
+      "teamClearSession": 20
+    },
+    {
+      "raidId": "TEA",
+      "nameZh": "絕亞歷山大",
+      "nameEn": "The Epic of Alexander (Ultimate)",
+      "releaseOrder": 3,
+      "accent": "#d1b377",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "DSR",
+      "nameZh": "絕龍詩",
+      "nameEn": "Dragonsong’s Reprise (Ultimate)",
+      "releaseOrder": 4,
+      "accent": "#8aaedf",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "TOP",
+      "nameZh": "絕歐米茄",
+      "nameEn": "The Omega Protocol (Ultimate)",
+      "releaseOrder": 5,
+      "accent": "#a69ad9",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "FRU",
+      "nameZh": "絕伊甸",
+      "nameEn": "Futures Rewritten (Ultimate)",
+      "releaseOrder": 6,
+      "accent": "#c3a0da",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "DMU",
+      "nameZh": "Dancing Mad",
+      "nameEn": "Dancing Mad (Ultimate)",
+      "releaseOrder": 7,
+      "accent": "#d7a295",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    }
+  ],
+  "players": [
+    {
+      "playerId": "demo-mt",
+      "displayName": "測試團員 MT",
+      "memberType": "member",
+      "active": true,
+      "aliases": []
+    },
+    {
+      "playerId": "demo-st",
+      "displayName": "測試團員 ST",
+      "memberType": "member",
+      "active": true,
+      "aliases": []
+    },
+    {
+      "playerId": "demo-h1",
+      "displayName": "測試團員 H1",
+      "memberType": "member",
+      "active": true,
+      "aliases": []
+    },
+    {
+      "playerId": "demo-d1",
+      "displayName": "測試團員 D1",
+      "memberType": "member",
+      "active": true,
+      "aliases": []
+    },
+    {
+      "playerId": "demo-d2",
+      "displayName": "測試團員 D2",
+      "memberType": "member",
+      "active": true,
+      "aliases": []
+    },
+    {
+      "playerId": "demo-guest",
+      "displayName": "測試協力夥伴",
+      "memberType": "companion",
+      "active": true,
+      "aliases": []
+    }
+  ],
+  "raidMembers": [
+    {
+      "raidId": "UWU",
+      "playerId": "demo-mt",
+      "collectionEligible": true,
+      "status": "cleared"
+    },
+    {
+      "raidId": "UWU",
+      "playerId": "demo-st",
+      "collectionEligible": true,
+      "status": "cleared"
+    },
+    {
+      "raidId": "UWU",
+      "playerId": "demo-h1",
+      "collectionEligible": true,
+      "status": "cleared"
+    },
+    {
+      "raidId": "UWU",
+      "playerId": "demo-d1",
+      "collectionEligible": true,
+      "status": "cleared"
+    },
+    {
+      "raidId": "UWU",
+      "playerId": "demo-d2",
+      "collectionEligible": true,
+      "status": "cleared"
+    }
+  ],
+  "collections": [
+    {
+      "collectionId": "URC-UWU-MT-01",
+      "raidId": "UWU",
+      "playerId": "demo-mt",
+      "firstClear": {
+        "characterName": "測試角色 MT",
+        "server": null,
+        "job": "WAR",
+        "role": "MT",
+        "clearDate": "2026-12-10",
+        "clearSession": 20,
+        "portrait": null
+      },
+      "jobClears": [
+        {
+          "job": "WAR",
+          "role": "MT",
+          "clearDate": "2026-12-10",
+          "clearSession": 20
+        }
+      ],
+      "personalStory": null
+    },
+    {
+      "collectionId": "URC-UWU-ST-01",
+      "raidId": "UWU",
+      "playerId": "demo-st",
+      "firstClear": {
+        "characterName": "測試角色 ST",
+        "server": null,
+        "job": "PLD",
+        "role": "ST",
+        "clearDate": "2026-12-10",
+        "clearSession": 20,
+        "portrait": null
+      },
+      "jobClears": [
+        {
+          "job": "PLD",
+          "role": "ST",
+          "clearDate": "2026-12-10",
+          "clearSession": 20
+        },
+        {
+          "job": "WAR",
+          "role": "MT",
+          "clearDate": "2026-12-12",
+          "clearSession": 21
+        }
+      ],
+      "personalStory": "（示意）這段旅程很值得紀念。"
+    },
+    {
+      "collectionId": "URC-UWU-H1-01",
+      "raidId": "UWU",
+      "playerId": "demo-h1",
+      "firstClear": {
+        "characterName": "測試角色 H1",
+        "server": null,
+        "job": "WHM",
+        "role": "H1",
+        "clearDate": "2026-12-10",
+        "clearSession": 20,
+        "portrait": null
+      },
+      "jobClears": [
+        {
+          "job": "WHM",
+          "role": "H1",
+          "clearDate": "2026-12-10",
+          "clearSession": 20
+        }
+      ],
+      "personalStory": null
+    },
+    {
+      "collectionId": "URC-UWU-D1-01",
+      "raidId": "UWU",
+      "playerId": "demo-d1",
+      "firstClear": {
+        "characterName": "測試角色 D1",
+        "server": null,
+        "job": "MNK",
+        "role": "D1",
+        "clearDate": "2026-12-10",
+        "clearSession": 20,
+        "portrait": null
+      },
+      "jobClears": [
+        {
+          "job": "MNK",
+          "role": "D1",
+          "clearDate": "2026-12-10",
+          "clearSession": 20
+        }
+      ],
+      "personalStory": null
+    },
+    {
+      "collectionId": "URC-UWU-D2-01",
+      "raidId": "UWU",
+      "playerId": "demo-d2",
+      "firstClear": {
+        "characterName": "測試角色 D2",
+        "server": null,
+        "job": "DRG",
+        "role": "D2",
+        "clearDate": "2026-12-10",
+        "clearSession": 20,
+        "portrait": null
+      },
+      "jobClears": [
+        {
+          "job": "DRG",
+          "role": "D2",
+          "clearDate": "2026-12-10",
+          "clearSession": 20
+        }
+      ],
+      "personalStory": null
+    }
+  ],
+  "sessions": [
+    {
+      "sessionId": "UWU-001",
+      "raidId": "UWU",
+      "sessionNumber": 1,
+      "date": "2026-10-26",
+      "progress": "進火神",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-002",
+      "raidId": "UWU",
+      "sessionNumber": 2,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-003",
+      "raidId": "UWU",
+      "sessionNumber": 3,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-004",
+      "raidId": "UWU",
+      "sessionNumber": 4,
+      "date": "2026-10-31",
+      "progress": "進土神",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-005",
+      "raidId": "UWU",
+      "sessionNumber": 5,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-006",
+      "raidId": "UWU",
+      "sessionNumber": 6,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-007",
+      "raidId": "UWU",
+      "sessionNumber": 7,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-008",
+      "raidId": "UWU",
+      "sessionNumber": 8,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-009",
+      "raidId": "UWU",
+      "sessionNumber": 9,
+      "date": "2026-11-17",
+      "progress": "進二運",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-010",
+      "raidId": "UWU",
+      "sessionNumber": 10,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-011",
+      "raidId": "UWU",
+      "sessionNumber": 11,
+      "date": "2026-11-21",
+      "progress": "進三運",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-012",
+      "raidId": "UWU",
+      "sessionNumber": 12,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-013",
+      "raidId": "UWU",
+      "sessionNumber": 13,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-014",
+      "raidId": "UWU",
+      "sessionNumber": 14,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-015",
+      "raidId": "UWU",
+      "sessionNumber": 15,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-016",
+      "raidId": "UWU",
+      "sessionNumber": 16,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-017",
+      "raidId": "UWU",
+      "sessionNumber": 17,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-018",
+      "raidId": "UWU",
+      "sessionNumber": 18,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-019",
+      "raidId": "UWU",
+      "sessionNumber": 19,
+      "date": "2026-12-09",
+      "progress": "家長會",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-020",
+      "raidId": "UWU",
+      "sessionNumber": 20,
+      "date": "2026-12-10",
+      "progress": "初通關",
+      "isMilestone": true,
+      "participants": [
+        {
+          "playerId": "demo-mt",
+          "job": "WAR",
+          "role": "MT"
+        },
+        {
+          "playerId": "demo-st",
+          "job": "PLD",
+          "role": "ST"
+        },
+        {
+          "playerId": "demo-h1",
+          "job": "WHM",
+          "role": "H1"
+        },
+        {
+          "playerId": "demo-d1",
+          "job": "MNK",
+          "role": "D1"
+        },
+        {
+          "playerId": "demo-d2",
+          "job": "DRG",
+          "role": "D2"
+        }
+      ]
+    },
+    {
+      "sessionId": "UWU-021",
+      "raidId": "UWU",
+      "sessionNumber": 21,
+      "date": "2026-12-12",
+      "progress": "（示意）追加職業通關",
+      "isMilestone": false,
+      "participants": [
+        {
+          "playerId": "demo-st",
+          "job": "WAR",
+          "role": "MT"
+        }
+      ]
+    }
+  ],
+  "memories": [
+    {
+      "memoryId": "demo-m1",
+      "raidId": "UWU",
+      "sessionId": "UWU-020",
+      "playerId": "demo-st",
+      "content": "（示意）今天終於完成攻略。",
+      "category": "故事",
+      "createdAt": "2026-12-10",
+      "images": [],
+      "videoLinks": []
+    },
+    {
+      "memoryId": "demo-m2",
+      "raidId": "UWU",
+      "sessionId": "UWU-012",
+      "playerId": "demo-mt",
+      "content": "（示意）沒有突破的一天，也有值得記住的時刻。",
+      "category": "語錄",
+      "createdAt": "2026-11-22",
+      "images": [],
+      "videoLinks": []
+    }
+  ],
+  "badgeDefinitions": [
+    {
+      "badgeId": "demo-shield",
+      "nameZh": "可靠之盾",
+      "description": "測試徽章，正式命名未定",
+      "scope": "universal",
+      "icon": "盾"
+    },
+    {
+      "badgeId": "demo-memory",
+      "nameZh": "共同回憶",
+      "description": "測試徽章，正式命名未定",
+      "scope": "raid",
+      "raidId": "UWU",
+      "icon": "星"
+    }
+  ],
+  "kudos": [
+    {
+      "kudosId": "demo-k1",
+      "raidId": "UWU",
+      "senderId": "demo-mt",
+      "receiverId": "demo-st",
+      "badgeIds": [
+        "demo-shield"
+      ],
+      "message": "（示意）謝謝你一起攻略。"
+    },
+    {
+      "kudosId": "demo-k2",
+      "raidId": "UWU",
+      "senderId": "demo-h1",
+      "receiverId": "demo-st",
+      "badgeIds": [
+        "demo-shield",
+        "demo-memory"
+      ],
+      "message": "（示意）很可靠的隊友。"
+    }
+  ],
+  "jobGroups": [
+    {
+      "name": "坦克",
+      "code": "TANK",
+      "jobs": [
+        "PLD",
+        "WAR",
+        "DRK",
+        "GNB"
+      ]
+    },
+    {
+      "name": "治療",
+      "code": "HEALER",
+      "jobs": [
+        "WHM",
+        "SCH",
+        "AST",
+        "SGE"
+      ]
+    },
+    {
+      "name": "近戰",
+      "code": "MELEE",
+      "jobs": [
+        "MNK",
+        "DRG",
+        "NIN",
+        "SAM",
+        "RPR",
+        "VPR"
+      ]
+    },
+    {
+      "name": "遠敏",
+      "code": "RANGED",
+      "jobs": [
+        "BRD",
+        "MCH",
+        "DNC"
+      ]
+    },
+    {
+      "name": "遠魔",
+      "code": "CASTER",
+      "jobs": [
+        "BLM",
+        "SMN",
+        "RDM",
+        "PCT"
+      ]
+    }
+  ]
+}

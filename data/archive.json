@@ -1,0 +1,342 @@
+{
+  "schemaVersion": 1,
+  "siteVersion": "0.1.0-alpha.1",
+  "raids": [
+    {
+      "raidId": "UCOB",
+      "nameZh": "絕巴哈姆特",
+      "nameEn": "The Unending Coil of Bahamut (Ultimate)",
+      "releaseOrder": 1,
+      "accent": "#b89c6c",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "UWU",
+      "nameZh": "絕神兵破壞作戰",
+      "nameEn": "The Weapon’s Refrain (Ultimate)",
+      "releaseOrder": 2,
+      "accent": "#67d5bc",
+      "status": "progressing",
+      "startDate": "2026-10-26",
+      "firstClearDate": "2026-12-10",
+      "teamClearDate": null,
+      "clearTitle": "破壞絕 究極武器之人",
+      "coverImage": null,
+      "firstClearSession": 20,
+      "reportedPartySize": 8,
+      "rosterConfirmed": false,
+      "description": "從火神到家長會，再到初通關。這是 URC 的第一段攻略旅程。"
+    },
+    {
+      "raidId": "TEA",
+      "nameZh": "絕亞歷山大",
+      "nameEn": "The Epic of Alexander (Ultimate)",
+      "releaseOrder": 3,
+      "accent": "#d1b377",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "DSR",
+      "nameZh": "絕龍詩",
+      "nameEn": "Dragonsong’s Reprise (Ultimate)",
+      "releaseOrder": 4,
+      "accent": "#8aaedf",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "TOP",
+      "nameZh": "絕歐米茄",
+      "nameEn": "The Omega Protocol (Ultimate)",
+      "releaseOrder": 5,
+      "accent": "#a69ad9",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "FRU",
+      "nameZh": "絕伊甸",
+      "nameEn": "Futures Rewritten (Ultimate)",
+      "releaseOrder": 6,
+      "accent": "#c3a0da",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    },
+    {
+      "raidId": "DMU",
+      "nameZh": "Dancing Mad",
+      "nameEn": "Dancing Mad (Ultimate)",
+      "releaseOrder": 7,
+      "accent": "#d7a295",
+      "status": "locked",
+      "startDate": null,
+      "firstClearDate": null,
+      "teamClearDate": null,
+      "clearTitle": null,
+      "coverImage": null
+    }
+  ],
+  "players": [],
+  "raidMembers": [],
+  "collections": [],
+  "sessions": [
+    {
+      "sessionId": "UWU-001",
+      "raidId": "UWU",
+      "sessionNumber": 1,
+      "date": "2026-10-26",
+      "progress": "進火神",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-002",
+      "raidId": "UWU",
+      "sessionNumber": 2,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-003",
+      "raidId": "UWU",
+      "sessionNumber": 3,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-004",
+      "raidId": "UWU",
+      "sessionNumber": 4,
+      "date": "2026-10-31",
+      "progress": "進土神",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-005",
+      "raidId": "UWU",
+      "sessionNumber": 5,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-006",
+      "raidId": "UWU",
+      "sessionNumber": 6,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-007",
+      "raidId": "UWU",
+      "sessionNumber": 7,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-008",
+      "raidId": "UWU",
+      "sessionNumber": 8,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-009",
+      "raidId": "UWU",
+      "sessionNumber": 9,
+      "date": "2026-11-17",
+      "progress": "進二運",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-010",
+      "raidId": "UWU",
+      "sessionNumber": 10,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-011",
+      "raidId": "UWU",
+      "sessionNumber": 11,
+      "date": "2026-11-21",
+      "progress": "進三運",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-012",
+      "raidId": "UWU",
+      "sessionNumber": 12,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-013",
+      "raidId": "UWU",
+      "sessionNumber": 13,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-014",
+      "raidId": "UWU",
+      "sessionNumber": 14,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-015",
+      "raidId": "UWU",
+      "sessionNumber": 15,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-016",
+      "raidId": "UWU",
+      "sessionNumber": 16,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-017",
+      "raidId": "UWU",
+      "sessionNumber": 17,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-018",
+      "raidId": "UWU",
+      "sessionNumber": 18,
+      "date": null,
+      "progress": null,
+      "isMilestone": false,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-019",
+      "raidId": "UWU",
+      "sessionNumber": 19,
+      "date": "2026-12-09",
+      "progress": "家長會",
+      "isMilestone": true,
+      "participants": null
+    },
+    {
+      "sessionId": "UWU-020",
+      "raidId": "UWU",
+      "sessionNumber": 20,
+      "date": "2026-12-10",
+      "progress": "初通關",
+      "isMilestone": true,
+      "participants": null
+    }
+  ],
+  "memories": [],
+  "badgeDefinitions": [],
+  "kudos": [],
+  "jobGroups": [
+    {
+      "name": "坦克",
+      "code": "TANK",
+      "jobs": [
+        "PLD",
+        "WAR",
+        "DRK",
+        "GNB"
+      ]
+    },
+    {
+      "name": "治療",
+      "code": "HEALER",
+      "jobs": [
+        "WHM",
+        "SCH",
+        "AST",
+        "SGE"
+      ]
+    },
+    {
+      "name": "近戰",
+      "code": "MELEE",
+      "jobs": [
+        "MNK",
+        "DRG",
+        "NIN",
+        "SAM",
+        "RPR",
+        "VPR"
+      ]
+    },
+    {
+      "name": "遠敏",
+      "code": "RANGED",
+      "jobs": [
+        "BRD",
+        "MCH",
+        "DNC"
+      ]
+    },
+    {
+      "name": "遠魔",
+      "code": "CASTER",
+      "jobs": [
+        "BLM",
+        "SMN",
+        "RDM",
+        "PCT"
+      ]
+    }
+  ]
+}
