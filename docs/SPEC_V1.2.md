@@ -12,7 +12,7 @@ URC 為固定團非商業數位紀念館。Every Clear Has a Story. 收藏共同
 - 每位玩家有唯一永久英文 `playerId`（小寫英數、底線、連字號，不回收），由管理者建立，網址可見、介面無需顯示。玩家使用可中文／英文且唯一的 ID (`displayName`) 進入及署名；可修改暱稱、維護別名，不影響永久代號。特殊代號變更須保留舊代號導向。離團者保留收藏，管理者可個別停用互動或改列協力夥伴。
 - 玩家只需首次輸入 ID，後續同一瀏覽器本機資料保留即記憶；提供切換、退出。一般玩家背景匿名 Firebase Auth，無密碼或亂數；是自選身分，不是本人驗證。指定管理者 Google Auth 才有真實管理權限。直接開啟個人紀念網址不會自動切換身分。
 - 收藏編號 `URC-AAA-BB-CC`；AAA 為副本縮寫；BB 為通關時職位 MT/ST/H1/H2/D1/D2/D3/D4；CC 同副本同職位兩位數流水號從 01 起、不重分配。每玩家每副本一件主收藏；後續換職通關不改主編號。
-- 固定根網址 `https://kindyayaya.github.io/urc/`。一般首頁無參數；副本 `?raid=UWU`；個人收藏館 `?player=xinli`；個人紀念頁與 QR 入口 `?player=xinli&raid=UWU`（xinli 為例）。不得加版本至永久網址。搬遷保留舊入口及參數。`demo=1` 為 alpha 本機演示，不屬正式永久網址。
+- 固定根網址 `https://kindyayaya.github.io/URC/`。一般首頁無參數；副本 `?raid=UWU`；個人收藏館 `?player=xinli`；個人紀念頁與 QR 入口 `?player=xinli&raid=UWU`（xinli 為例）。不得加版本至永久網址。搬遷保留舊入口及參數。`demo=1` 為 alpha 本機演示，不屬正式永久網址。
 
 ## 03 副本與出團
 

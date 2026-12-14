@@ -1,10 +1,10 @@
 // Version pinned to Firebase's documented CDN distribution.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'memories','kudos'];
-const version='0.1.0-alpha.2';
+const version='0.1.0-alpha.3';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -53,4 +53,29 @@ export async function seedArchive(){
  batch.set(m,{schemaVersion:1,jobGroups:data.jobGroups,initializedAt:serverTimestamp()});
  // Security Rules allow create only. Any existing document causes the whole batch to fail.
  await batch.commit();return n;
+}
+
+// Admin client never reads or writes through the collector app. The rules enforce owner authorization.
+export async function loadAdminArchive(){
+ if(!await adminAllowed())throw Error('管理者未授權');
+ const ref=doc(admin.store,'siteMeta','main'),before=await getDocFromServer(ref);
+ if(!before.exists()||before.data().schemaVersion!==1)throw Error('請先完成首次初始化');
+ const entries=await Promise.all(core.map(async name=>[name,(await getDocsFromServer(collection(admin.store,name))).docs.map(d=>d.data())]));
+ const after=await getDocFromServer(ref),revision=before.data().adminRevision??0;
+ if(!after.exists()||(after.data().adminRevision??0)!==revision)throw Error('資料剛被更新，請重新載入');
+ return {schemaVersion:1,jobGroups:before.data().jobGroups,revision,...Object.fromEntries(entries)};
+}
+export async function commitAdminChanges(revision,changes){
+ if(!await adminAllowed())throw Error('管理者未授權');
+ if(!changes.length||changes.length>100||changes.some(x=>!core.includes(x.name)||!x.id||x.id.includes('/')||x.remove&&!(x.name==='players'&&x.id==='alpha2-test')))throw Error('不支援此操作');
+ const meta=doc(admin.store,'siteMeta','main');
+ await runTransaction(admin.store,async tx=>{
+  const s=await tx.get(meta);
+  if(!s.exists()||(s.data().adminRevision??0)!==revision)throw Error('其他管理操作已更新資料，請重新載入後再試');
+  // All reads precede writes. Prevent accidental overwrite of documents created outside this dashboard.
+  const refs=changes.map(x=>doc(admin.store,x.name,x.id));
+  for(let i=0;i<refs.length;i++){const d=await tx.get(refs[i]);if(d.exists()!==changes[i].exists)throw Error('資料已變更，請重新載入');}
+  for(let i=0;i<refs.length;i++){let x=changes[i];if(x.remove)tx.delete(refs[i]);else tx.set(refs[i],{...x.data,...(!x.exists?{createdAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()},{merge:true});}
+  tx.update(meta,{adminRevision:revision+1,adminUpdatedAt:serverTimestamp()});
+ });
 }

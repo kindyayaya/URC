@@ -7,6 +7,10 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid))
         && get(/databases/$(database)/documents/adminAccess/$(request.auth.uid)).data.enabled == true;
     }
+    function adminRevisionAdvanced() {
+      let path = /databases/$(database)/documents/siteMeta/main;
+      return exists(path) && getAfter(path).data.adminRevision == get(path).data.get('adminRevision', 0) + 1;
+    }
     // Bootstrap owner only via trusted Firebase Console. Client cannot self-authorize.
     match /adminAccess/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid && isAdmin();
@@ -15,14 +19,22 @@ service cloud.firestore {
     match /siteMeta/main {
       allow read: if true;
       allow create: if isAdmin() && request.resource.data.schemaVersion == 1;
-      allow update, delete: if false;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminRevision','adminUpdatedAt'])
+        && request.resource.data.adminRevision == resource.data.get('adminRevision', 0) + 1
+        && request.resource.data.adminUpdatedAt == request.time;
+      allow delete: if false;
     }
     // These top-level documents contain PUBLIC fields only. Never store IP/UID/private notes here.
     match /{name}/{id} {
       allow read: if name in ['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
-      // alpha.2 only allows bootstrap creates by the authorized Google administrator.
-      allow create: if name in ['raids','sessions'] && isAdmin()
-        && !exists(/databases/$(database)/documents/siteMeta/main);
+      // Only the authorized owner can write core public documents.
+      // Keep first-time setup compatible; after initialization, use the dashboard transaction.
+      allow create: if isAdmin() && (
+        (name in ['raids','sessions'] && !exists(/databases/$(database)/documents/siteMeta/main))
+        || (name in ['players','raids','raidMembers','collections','sessions','badgeDefinitions'] && adminRevisionAdvanced()));
+      allow update: if isAdmin() && name in ['players','raids','raidMembers','collections','sessions','badgeDefinitions'] && adminRevisionAdvanced();
+      allow delete: if isAdmin() && name == 'players' && id == 'alpha2-test' && resource.data.displayName == 'Alpha2測試' && adminRevisionAdvanced();
       allow read: if name in ['memories','kudos'] && (isAdmin() || resource.data.published == true);
       // All interactive writes remain disabled until alpha.4/5 controlled services.
     }

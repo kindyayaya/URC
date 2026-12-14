@@ -1,0 +1,81 @@
+// Pure domain validation and change planning. No network or browser dependencies.
+export const CORE=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
+export const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'];
+export const IDS={players:'playerId',raids:'raidId',collections:'collectionId',sessions:'sessionId',badgeDefinitions:'badgeId'};
+export const memberKey=(r,p)=>`${r}__${p}`;
+export const sid=(r,n)=>`${r}-${String(n).padStart(3,'0')}`;
+const need=(v,m)=>{if(!v)throw Error(m);return v};
+const text=(v,max=200)=>{v=String(v??'').trim();need(v.length<=max,`文字不得超過 ${max} 字`);return v};
+const required=(v,m,max=200)=>need(text(v,max),m);
+const norm=v=>String(v??'').normalize('NFKC').trim().toLowerCase();
+const id=(v,upper=false)=>{v=text(v,48);need((upper?/^[A-Z0-9][A-Z0-9-]{0,47}$/:/^[a-z0-9][a-z0-9_-]{0,47}$/).test(v),'識別碼格式不正確');return v};
+const date=(v,mandatory=false)=>{if(!v&&!mandatory)return null;need(/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v,'日期不正確');return v};
+const num=(v,min,max)=>{const n=Number(v);need(v!==''&&v!=null&&Number.isInteger(n)&&n>=min&&n<=max,`請輸入 ${min} 至 ${max} 的整數`);return n};
+const link=v=>{v=text(v,2000);if(!v)return null;let u;try{u=new URL(v)}catch{}need(u?.protocol==='https:'&&!u.username&&!u.password,'媒體連結必須為 HTTPS 網址');return u.href};
+const lines=v=>{const a=String(v??'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);need(a.length<=50,'每個欄位最多 50 筆');return a};
+const lookup=(db,n,k)=>db[n].find(x=>(n==='raidMembers'?memberKey(x.raidId,x.playerId):x[IDS[n]])===k);
+const raid=(db,r)=>need(lookup(db,'raids',r),'找不到副本');
+const player=(db,p)=>need(lookup(db,'players',p),'找不到玩家');
+const coll=(db,r,p)=>db.collections.find(c=>c.raidId===r&&c.playerId===p);
+const roster=(db,r)=>db.raidMembers.filter(m=>m.raidId===r&&m.collectionEligible);
+const session=(db,r,n)=>db.sessions.find(s=>s.raidId===r&&s.sessionNumber===Number(n));
+const roleJob=(db,j,r)=>{let g=db.jobGroups.find(g=>g.jobs.includes(j));need(g&&ROLES.includes(r),'職業或職位錯誤');need((g.code==='TANK'&&['MT','ST'].includes(r)||g.code==='HEALER'&&r.startsWith('H')||!['TANK','HEALER'].includes(g.code)&&r.startsWith('D')),'職業與職位不符')};
+const change=(db,n,k,data)=>({name:n,id:k,data,exists:!!lookup(db,n,k)});
+const mutableRaid=r=>need(r.status!=='cleared','團隊已通關；為保留歷史，不開放修改此項核心紀錄');
+function clearData(db,f){const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');const p=player(db,f.playerId);const n=num(f.clearSession,1,999999),s=need(session(db,r.raidId,n),'請先建立該次出團');const d=date(f.clearDate,true);need(d>=r.startDate,'通關不得早於攻略開始');need(s.date===d,'通關日期必須與該場次日期一致，請先補齊出團日期');roleJob(db,f.job,f.role);if(s.participants!==null&&Array.isArray(s.participants)){need(s.participants.some(x=>x.playerId===p.playerId&&x.job===f.job&&x.role===f.role),'出團名單、職業、職位與通關資料不符');}else need(f.attest===true,'出團名單尚未補齊，請確認為符合資格的固團出團');return {r,p,n,d,record:{job:f.job,role:f.role,clearDate:d,clearSession:n}};}
+export function nextSession(db,r){return Math.max(0,...db.sessions.filter(s=>s.raidId===r).map(s=>s.sessionNumber))+1;}
+export function previousParticipants(db,r){return [...db.sessions].filter(s=>s.raidId===r).sort((a,b)=>b.sessionNumber-a.sessionNumber)[0]?.participants??null;}
+export function plan(db,action,f){
+ let out=[];const put=(n,k,data)=>out.push(change(db,n,k,data));
+ switch(action){
+ case 'player':{
+  const k=id(f.playerId),old=lookup(db,'players',k);need(!!old===!!f.editExisting,'永久代號已使用或已不存在，請重新選擇');const name=required(f.displayName,'請輸入玩家 ID',80),aliases=lines(f.aliases).map(x=>text(x,80));need(aliases.length<=20,'別名最多 20 個');need(new Set([name,...aliases].map(norm)).size===aliases.length+1,'玩家名稱或別名重複');
+  need(!db.players.some(p=>p.playerId!==k&&([p.displayName,...(p.aliases||[])].some(a=>[name,...aliases].map(norm).includes(norm(a)))||p.urlAliases?.includes(k))),'玩家名稱、別名或永久代號已使用');
+  need(['member','companion'].includes(f.memberType),'身分類型錯誤');
+  put('players',k,{playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,joinedAt:old?.joinedAt??date(f.joinedAt)});break;
+ }
+ case 'deleteTest':{
+  const k='alpha2-test',p=need(lookup(db,'players',k),'測試玩家不存在');need(p.displayName==='Alpha2測試','測試玩家已更名，不允許刪除');need(!db.raidMembers.some(x=>x.playerId===k)&&!db.collections.some(x=>x.playerId===k)&&!db.sessions.some(s=>s.participants?.some(x=>x.playerId===k)),'此玩家已被引用，不允許刪除');out.push({name:'players',id:k,remove:true,exists:true});break;
+ }
+ case 'raid':{
+  const k=id(f.raidId,true),old=lookup(db,'raids',k);need(!!old===!!f.editExisting,'副本代號已使用或已不存在，請重新選擇');const start=date(f.startDate);if(old?.startDate)need(start===old.startDate||(!old.firstClearDate&&old.status!=='cleared'&&!db.sessions.some(s=>s.raidId===k&&s.date&&(!start||s.date<start))),'已有攻略歷史，不可清除或任意修改起始日');
+  if(!start)need(!db.sessions.some(s=>s.raidId===k),'已有出團紀錄不可鎖定');
+  need(/^#[0-9a-f]{6}$/i.test(f.accent),'主色格式錯誤');
+  put('raids',k,{raidId:k,nameZh:required(f.nameZh,'請輸入中文名稱'),nameEn:required(f.nameEn,'請輸入英文名稱'),clearTitle:text(f.clearTitle)||null,releaseOrder:num(f.releaseOrder,1,9999),accent:f.accent,startDate:start,status:old?.status==='cleared'?'cleared':start?'progressing':'locked',description:text(f.description,5000),coverImage:link(f.coverImage),heroImage:link(f.heroImage),clearVideo:link(f.clearVideo),...(old?{}:{firstClearDate:null,teamClearDate:null,rosterConfirmed:false})});break;
+ }
+ case 'roster':{
+  const r=raid(db,f.raidId),p=player(db,f.playerId);const k=memberKey(r.raidId,p.playerId),old=lookup(db,'raidMembers',k),has=!!coll(db,r.raidId,p.playerId);need(r.status!=='cleared'||!!old?.collectionEligible===!!f.collectionEligible,'全員通關後不可更改正式收藏名單');need(!f.collectionEligible||p.memberType==='member'||has,'協力夥伴不可新增為收藏成員，請先轉為固團成員');
+  put('raidMembers',k,{raidId:r.raidId,playerId:p.playerId,joinedDate:old?.joinedDate??date(f.joinedDate),collectionEligible:!!f.collectionEligible,status:f.collectionEligible?(has?'cleared':'active'):(old?.collectionEligible||old?.status==='former'?'former':'companion'),interactionAllowed:!!f.interactionAllowed});if(r.rosterConfirmed&&!!old?.collectionEligible!==!!f.collectionEligible)put('raids',r.raidId,{rosterConfirmed:false});break;
+ }
+ case 'confirmRoster':{
+  const r=raid(db,f.raidId);mutableRaid(r);need(roster(db,r.raidId).length>0,'請先建立正式收藏成員');need(f.confirm===true,'請確認名單及分母');put('raids',r.raidId,{rosterConfirmed:true});break;
+ }
+ case 'session':{
+  const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');const n=num(f.sessionNumber,1,999999),old=session(db,r.raidId,n),k=old?.sessionId||sid(r.raidId,n);need(old||n===nextSession(db,r.raidId),'新增場次須依序編號');const d=date(f.date);need(!d||d>=r.startDate,'出團日期不得早於攻略開始');
+  const neighbors=db.sessions.filter(s=>s.raidId===r.raidId&&s.date&&s.sessionNumber!==n);need(!d||!neighbors.some(s=>s.sessionNumber<n?s.date>d:s.date<d),'出團日期與前後場次順序不符');
+  const participants=f.unknown?null:f.participants||[];if(participants!==null){need(participants.length<=8,'最多八位已知參與者');need(new Set(participants.map(x=>x.playerId)).size===participants.length&&new Set(participants.map(x=>x.role)).size===participants.length,'出團玩家或職位重複');for(let x of participants){player(db,x.playerId);roleJob(db,x.job,x.role);}}
+  const refs=db.collections.filter(c=>c.raidId===r.raidId).flatMap(c=>[c.firstClear,...(c.jobClears||[])].filter(j=>j.clearSession===n).map(j=>({playerId:c.playerId,...j})));if(r.firstClearSession===n)need(d===r.firstClearDate,'不可變更已知初通關場次日期');if(r.teamClearSession===n)need(d===r.teamClearDate,'不可變更團隊通關場次日期');for(let j of refs){need(d===j.clearDate,'不可變更已引用的通關日期');need(participants===null||participants.some(x=>x.playerId===j.playerId&&x.role===j.role&&x.job===j.job),'參與配置與既有通關紀錄不符');}
+  put('sessions',k,{sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress:text(f.progress,1000)||null,isMilestone:!!f.isMilestone,participants,duration:f.duration===''||f.duration==null?null:num(f.duration,1,1440),videoLinks:lines(f.videoLinks).map(link).filter(Boolean)});break;
+ }
+ case 'firstClear':{
+  const {r,p,n,d,record}=clearData(db,f);mutableRaid(r);const m=lookup(db,'raidMembers',memberKey(r.raidId,p.playerId));need(m?.collectionEligible&&p.memberType==='member','只有指定固團收藏成員可登錄初通關');need(!coll(db,r.raidId,p.playerId),'已存在個人收藏，請使用職業追加');
+  // Existing serials remain reserved forever. Alpha.3 has no collection deletion.
+  const prefix=`URC-${r.raidId}-${f.role}-`,used=db.collections.map(c=>c.collectionId).filter(k=>k.startsWith(prefix)).map(k=>Number(k.slice(prefix.length))).filter(Number.isInteger),serial=Math.max(0,...used)+1;need(serial<=99,'此副本職位的兩位數收藏編號已用完');const k=prefix+String(serial).padStart(2,'0');
+  put('collections',k,{collectionId:k,raidId:r.raidId,playerId:p.playerId,firstClear:{...record,characterName:required(f.characterName,'請提供通關角色名稱',100),server:text(f.server,100)||null,portrait:link(f.portrait)},jobClears:[record]});put('raidMembers',memberKey(r.raidId,p.playerId),{status:'cleared'});
+  if(!r.firstClearDate||d<r.firstClearDate||(d===r.firstClearDate&&n<(r.firstClearSession??Infinity)))put('raids',r.raidId,{firstClearDate:d,firstClearSession:n});break;
+ }
+ case 'jobClear':{
+  const {r,p,n,d,record}=clearData(db,f),c=need(coll(db,r.raidId,p.playerId),'請先登錄個人初通關');need(p.memberType==='member'&&p.active!==false&&lookup(db,'raidMembers',memberKey(r.raidId,p.playerId))?.collectionEligible,'職業追加須為具收藏資格的固團成員');need(d>=c.firstClear.clearDate&&n>=c.firstClear.clearSession,'追加不得早於初通關');need(c.firstClear.job!==record.job&&!(c.jobClears||[]).some(x=>x.job===record.job),'此職業已收藏，不重複登錄');put('collections',c.collectionId,{jobClears:[...(c.jobClears||[c.firstClear]),record]});break;
+ }
+ case 'collectionDetails':{
+  const c=need(lookup(db,'collections',f.collectionId),'找不到收藏');const optional=(v)=>v===''||v==null?null:num(v,0,99999);put('collections',c.collectionId,{personalStory:text(f.personalStory,12000),clearVideo:link(f.clearVideo),gallery:lines(f.gallery).map(link),quotes:lines(f.quotes).map(q=>text(q,1000)),personalDays:optional(f.personalDays),personalSessionCount:optional(f.personalSessionCount)});break;
+ }
+ case 'teamClear':{
+  const r=raid(db,f.raidId);mutableRaid(r);const ms=roster(db,r.raidId);need(r.rosterConfirmed&&ms.length>0,'請先確認正式收藏名單');const cs=ms.map(m=>need(coll(db,r.raidId,m.playerId),'尚有指定團員未通關'));need(f.confirm===true,'請確認全員通關');const latest=[...cs].sort((a,b)=>b.firstClear.clearSession-a.firstClear.clearSession)[0].firstClear;need(r.firstClearDate&&latest.clearDate>=r.firstClearDate&&latest.clearSession>=r.firstClearSession,'團隊通關資料與初通關不一致');put('raids',r.raidId,{status:'cleared',teamClearDate:latest.clearDate,teamClearSession:latest.clearSession});break;
+ }
+ case 'badge':{
+  const k=id(f.badgeId),old=lookup(db,'badgeDefinitions',k);need(!!old===!!f.editExisting,'徽章代號已使用或已不存在，請重新選擇');need(['universal','raid'].includes(f.scope),'徽章適用範圍錯誤');const rid=f.scope==='raid'?raid(db,f.raidId).raidId:null;if(old)need(old.scope===f.scope&&(old.raidId??null)===rid,'既有徽章不可變更適用範圍，請新增徽章');put('badgeDefinitions',k,{badgeId:k,nameZh:required(f.nameZh,'請輸入徽章名稱'),nameEn:text(f.nameEn),description:text(f.description,2000),category:text(f.category),icon:text(f.icon,20)||'◇',scope:f.scope,raidId:rid,sortOrder:num(f.sortOrder,0,9999),active:!!f.active});break;
+ }
+ default:throw Error('未知管理操作');
+ }return out;
+}
