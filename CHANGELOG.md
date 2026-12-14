@@ -1,3 +1,18 @@
+## alpha.2 專案設定版
+- 已填入 URC 專案 Web Config；其餘程式及規則不變。
+- 不初始化 Analytics；正式雲端連線待驗收。
+
+# URC CHANGELOG
+
+## V0.1.0-alpha.2
+- 保留 alpha.1 版型、路由、示範資料，版本更新。
+- 新增可選 Firebase Web 設定，正式模式讀取 Firestore，錯誤不靜默回退。
+- 玩家自選 ID + 背景匿名驗證，瀏覽器記憶；Google 管理者獨立驗證及 UID 授權。
+- 新增 setup.html 首次資料初始化（27 筆已知副本與出團＋網站設定），禁止重複覆寫。
+- Firestore 安全規則：公開核心資料唯讀、未發布回憶限制、管理者私有讀取、一般直接寫入全拒絕；Storage 全拒絕。
+- 本機回歸與 SDK 模擬測試通過；真實 Firebase／Rules／部署待驗收。
+- 未啟用正式投稿、IP 收集、圖片上傳、完整管理後台；續於 alpha.3–5。
+
 # CHANGELOG
 
 ## V0.1.0-alpha.1 — 2026-12-14

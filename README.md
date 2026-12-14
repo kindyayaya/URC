@@ -1,60 +1,88 @@
-# Ultimate Raid Collection — V0.1.0-alpha.1
+> 此 ZIP 已填入 ultimate-raid-collection 的 Web Config，無須再次填寫。請先完成 Authentication、Firestore 與 Rules 設定，再更新 GitHub。Analytics 未啟用。
 
-本版是可部署的靜態介面原型，不是已串接 Firebase 的正式紀念館。原生 HTML / CSS / JavaScript，無需 npm、建置工具或 Firebase 設定即可部署。
+# Ultimate Raid Collection — V0.1.0-alpha.2
 
-## GitHub Pages 部署（Windows / GitHub 網頁介面）
+此版沿用 alpha.1 的頁面及永久網址，加入 Firebase Web SDK、Firestore 讀取、玩家匿名驗證及獨立 Google 管理者授權／首次資料初始化。預設設定為 null，仍可本機預覽；未連線、未設定的專案不能視為正式資料庫已建立。
 
-1. 將交付的 ZIP 解壓縮。確認解壓後可看到 `index.html`、`404.html`、`.nojekyll`、`assets/`、`css/`、`js/`、`data/`。
-2. 登入 kindyayaya GitHub，建立或使用名為 `urc` 的 Repository。若用免費 Pages，一般需公開 Repository。請勿上傳未取得同意的玩家資料或私人媒體。
-3. 將 ZIP 內的網站檔案及資料夾直接上傳到 Repository 根目錄（不要再包一層 `urc_alpha1`）。保留相對路徑；若網頁上傳忽略 `.nojekyll`，可在 GitHub 新增同名空檔。
-4. 到 Settings → Pages → Build and deployment；Source 選 Deploy from a branch，Branch 選 `main`，Folder 選 `/ (root)`，Save。
-5. 等 GitHub 顯示部署成功，開啟 `https://kindyayaya.github.io/urc/`。若已存在同名 Repository，先確認備份現有內容。
+## 1. 建立專屬 Firebase 專案（首次操作）
 
-本版未替你建立 Repository、設定 GitHub 或部署，因此以上網址仍為預計網址。Pages 實際部署設定以 GitHub 介面為準。
+1. 開啟 https://console.firebase.google.com/ ，新增 URC 專案（建議與 Raid_Exam 分開，不共用資料庫或 Auth）。專案 ID 由 Firebase 確認，可不等於 urc。Google Analytics 非必要，可不啟用。
+2. Project overview → 新增 Web App（`</>`），暱稱 URC；不需 Firebase Hosting，仍用 GitHub Pages。
+3. Project settings → General → Your apps → SDK setup and configuration → Config，複製 `firebaseConfig` 物件。只需要 Web 設定，不要產生或提供 Service Account 私鑰。
+4. Authentication → Get started → Sign-in method，啟用 Anonymous 及 Google。Google provider 設定支援電子郵件。Authentication → Settings → Authorized domains，加入 `kindyayaya.github.io`（不包含 https 或 /urc）；若需要本機測試另加 localhost。不要啟用匿名帳號自動清理（若專案提供此功能），否則長期未使用的匿名 UID 可能失效。
+5. Firestore Database → Create database，選擇預設資料庫 `(default)` 與 Standard edition（若詢問），選 Production mode；區域由你確認，建議選亞洲較近且符合後續 Functions 規劃的區域。區域建立後通常不可任意更改。不要用 Test mode。
+6. Firestore → Rules：將 `firebase/firestore.rules` 全文貼入並 Publish。此步務必先做。其他專案不要覆蓋規則。
+7. Storage 可等 alpha.4 再開啟 Blaze、建立 bucket；若現在先建立，請將 `firebase/storage.rules` 發布，保持禁止所有用戶端讀寫。不要開放測試規則。Blaze 計費及預算警示（非費用上限）之後仍需設定。
 
-## 本機預覽
+## 2. 填寫設定並更新 GitHub Pages
 
-請勿直接雙擊 index.html（ES module / JSON fetch 可能被 file:// 限制）。安裝 Python 後，在解壓目錄開啟 PowerShell：
+在 `js/firebase-config.js`，以 Firebase Web App 的設定物件取代 null：
 
-```powershell
-py -m http.server 8000
+```js
+window.URC_FIREBASE_CONFIG = {
+  apiKey: "由 Console 複製",
+  authDomain: "你的專案.firebaseapp.com",
+  projectId: "你的專案 ID",
+  storageBucket: "由 Console 複製",
+  messagingSenderId: "由 Console 複製",
+  appId: "由 Console 複製"
+};
 ```
 
-瀏覽器開啟 `http://localhost:8000/`，結束時按 Ctrl+C。
+上面只是假設格式，不可直接使用。Web config 是客戶端公開設定，不是管理者密碼；保護資料依賴已發布的 Security Rules。絕不要上傳服務帳號 JSON、私鑰、管理者密碼等。保留 `authDomain` 原值，不要自行改為 GitHub 網域。
 
-## 正式資料與示範模式
+將本 ZIP 內所有網站檔案及資料夾覆蓋原 `urc` Repository 根目錄（先備份原版，保持原有目錄與 Pages 設定）；不需 npm 建置。確認 Actions 部署成功後進入：
 
-- `data/archive.json` 是目前已知的真實紀錄：UWU 2026-10-26 開始、2026-12-10 初通關、20 次出團、6 個已知里程碑；未知日期、成員、職業、照片、影片、全員通關資料保留空值。
-- 因全員通關日期和正式收藏成員名單未確認，UWU 暫列 IN PROGRESS，不冒認為團隊 CLEARED。
-- `data/demo.json` 是純虛構資料，只有 `?demo=1` 時使用；示範模式每頁皆標示，身分記憶與正式資料分開。沒有真實玩家 ID 可用，請用示範模式測試。
-- 首頁頂端「進入示範模式」→ 右上「收藏者入口」→ 輸入 `測試團員 ST`（含中間空格）→ 保持記住身分勾選。其他可用 ID：`測試團員 MT`、`測試團員 H1`、`測試團員 D1`、`測試團員 D2`、`測試協力夥伴`。
-- 測試 URL（部署後才能使用）：
-  - 首頁 `/urc/`
-  - UWU `/urc/?raid=UWU`
-  - 示範首頁 `/urc/?demo=1`
-  - 示範個人收藏館 `/urc/?player=demo-st&demo=1`
-  - 示範個人紀念頁 `/urc/?player=demo-st&raid=UWU&demo=1`
-- **不要印製任何示範網址 QR Code。** 正式永久網址不帶 `demo=1`，待真實代號與資料確認後才發行。
-- 從個人頁直接開啟不會自動冒用該玩家身分；只在輸入 ID 後才記憶。直接按「團隊收藏」可暫時查看團隊首頁；退出個人模式會清除該模式的記憶。
+- https://kindyayaya.github.io/urc/setup.html — 管理者設定頁
+- https://kindyayaya.github.io/urc/ — 正式首頁（初始化前會提示尚未初始化）
+- https://kindyayaya.github.io/urc/?demo=1 — 完全本機的示範模式，不寫入 Firebase
 
-## 本版功能及限制
+注意 GitHub Pages 不會自動發布 Firebase Rules。第 1 節第 6 步要在 Firebase Console 完成。也可以使用 Firebase CLI 在此資料夾執行 `firebase deploy --only firestore:rules --project 你的專案ID`（事前確認正確專案）；不需要 CLI 就可操作其餘步驟。
 
-已實作四頁、固定參數路由、卡片排序、歷史紀錄顯示、里程碑/完整出團切換、職業亮燈及詳情、讚譽累計數字及詳情、回憶分類/場次詳情、玩家 ID 入口、本機記憶與退出、RWD CSS、錯誤提示。時光膠囊與讚譽的投稿介面僅供預覽，送出與上傳按鈕停用，不會寫入資料。未實作 Google 登入、匿名驗證、Firestore、Storage、Cloud Functions、IP 收集、管理者後台、真正封存或備份復原。
+## 3. 設定唯一管理者（不需要傳給 ChatGPT 帳號或密碼）
 
-第一版原創幾何圖形、文字職業代碼及暫定徽章為占位，未打包官方圖片。鎖定卡片包含國際服截至 2026-12 的七個絕本；非 UWU 名稱採常用簡稱，DMU 使用英文名稱，並未宣稱繁中服已開放全部副本。正式翻譯及素材後續可替換。
+1. 在 setup.html 按 Google 管理者登入，選擇你自己的 Google 帳號。首次顯示未授權是正常的。
+2. 在 Firebase Console → Authentication → Users 確認該 Google 帳號的 UID（設定頁也顯示 UID）。
+3. Firestore → Data → Start collection：Collection ID `adminAccess`，Document ID **該 Google 使用者的完整 UID**（不可使用 Email、不可按 Auto-ID），新增欄位 `enabled`，型別 **boolean**，值 **true**。只建立這一筆授權，不給其他人。
+4. 回 setup.html，按登出管理者，再登入。應顯示「管理權限驗證成功」。此頁的 Google 驗證與前台匿名驗證分開，重新整理設定頁後需重新選擇管理者 Google 帳號。
+5. 按「初始化正式資料」並確認。一次寫入 7 個副本、20 筆 UWU 出團及一筆 `siteMeta/main`；不匯入任何示範玩家、收藏、回憶。若已初始化，不允許重複覆蓋；若既有同 ID 文件亦整批拒絕。若資料庫非空或初始化報錯，先查看 Console，不要刪除現有紀錄。
+6. 回首頁，應看到 ALPHA.2｜Firestore 正式資料。UWU 仍為攻略中、45 天初通關、20 場與 6 個里程碑。完成後可登出 setup.html。
 
-## 測試
+## 4. 驗收一般玩家身分記憶
 
-有 Node.js 可執行 `node tests/smoke.cjs`。此為模擬 DOM/儲存環境的程式層測試，不等於實際瀏覽器驗收。詳見 `docs/TESTS.md`。本次環境 Chromium 導覽受管理政策限制，實際排版、觸控及 GitHub Pages 部署尚未驗收。
+正式玩家名單尚未建立。可先在 Firestore Console 建一筆明確標示的暫時測試玩家（驗收後刪除；不建立收藏、不使用正式 QR）。
 
-## 檔案維護
+集合 `players`，Document ID `alpha2-test`，欄位如下：
 
-- `index.html`：唯一頁面入口。
-- `css/site.css`：共用視覺與 RWD。
-- `js/app.js`：路由、UI、讀取資料、身分記憶。
-- `data/archive.json`、`data/demo.json`：正式占位及示範資料，八個主要集合的本機結構。
-- `docs/SPEC_V1.1.md`：最新版規格（取代舊 V1.0 決策）。
-- `CHANGELOG.md`：版本紀錄。
-- `tests/smoke.cjs`：本機邏輯測試。
+| 欄位 | 型別 | 值 |
+|---|---|---|
+| playerId | string | alpha2-test |
+| displayName | string | Alpha2測試 |
+| memberType | string | member |
+| active | boolean | true |
 
-資料來源：UWU 由使用者提供；國際服絕本與職業清單參考 https://ffxiv.consolegameswiki.com/wiki/Raid 、 https://www.icy-veins.com/ffxiv/dancing-mad-ultimate-guide-and-overview 、 https://press.it.square-enix.com/FINAL-FANTASY-XIV-DAWNTRAIL-JOB-ACTIONS-TRAILER-UNVEILS-NEW-JOB-ACTIONS-FOR-21-JOBS-INCLUDING-NEW-VIPER-AND-PICTOMANCER 。
+在正常首頁（無 demo）輸入 `Alpha2測試`，保持記住此瀏覽器勾選。成功後進入個人館，頂端顯示匿名驗證已連線；重新整理、關閉再開瀏覽器仍應記住。Firebase Authentication → Users 應有匿名使用者。退出個人模式只清除玩家選擇，保留匿名技術 UID 供後續追查；再選 ID 可重用。取消記憶時玩家身分及匿名連線使用工作階段持續性。不同瀏覽器、清除資料會重新識別。ID 自選不證實本人；直接開個人永久網址不自動選身分。
+
+驗收後：退出測試身分，於 Firestore Console 刪除該暫時測試文件即可。不必刪除匿名帳號。正式成員管理後續由 alpha.3 實作。
+
+## 5. 權限及未完成事項
+
+- 公開頂層資料 `players/raids/raidMembers/collections/sessions/badgeDefinitions` 只能放可公開的內容；所有文件欄位皆可能被讀取，不可放真實 IP、匿名 UID、私人備註或秘密。私有集合 `privateAudit`、`privateNotes` 僅指定 Google UID 可讀。其他網路使用者、匿名使用者、非授權 Google 使用者不可讀。Firebase/Google Cloud 專案管理權限也應僅由你控制。
+- `memories` 與 `kudos` 前台只查詢 `published == true`；尚未發布資料不公開。alpha.2 尚未提供自己的封存投稿及封存數量之受控讀取功能。後續由服務端處理真實投稿及解封，不能只靠前端隱藏。
+- 一般玩家的所有 Firestore 客戶端寫入皆拒絕；管理者僅允許首次初始化副本、出團與網站設定，其他 CRUD 仍需使用 Firebase Console 或等 alpha.3。未開放 Storage 上傳。
+- IP 90 天紀錄、受控提交 Cloud Functions、節流、圖片壓縮上傳、回憶及讚譽寫入皆**尚未啟用**，留待 alpha.4/5。未來 IP 必須由可信後端取得，禁止客戶端自填；私有資料不進入公開集合或永久備份。
+- 設定 null 時是明確本機預覽。設定完成卻讀取失敗時，不以本機資料掩蓋問題；示範模式仍可使用。所有 URL 及 demo 資料與上一版相容。
+- 已通過本機回歸及 SDK 模擬測試；未取得你的 Firebase 專案設定，未進行真實 Auth/Firestore 或 Security Rules 模擬器驗證，也未替你部署規則。請依 `docs/TESTS.md` 實際驗收，勿誤認已通過正式安全測試。
+
+## 檔案與測試
+
+- `js/app.js`：沿用四頁、永久網址、身分記憶及 UI。
+- `js/firebase-config.js`：唯一需填入的 Web SDK 設定檔。
+- `js/firebase-cloud.js`：Firebase CDN SDK 13.4.0、正式資料讀取、匿名與 Google Auth、初始化。
+- `setup.html`、`js/setup.js`：首次連線管理工具（非完整後台）。
+- `firebase/firestore.rules`、`firebase/storage.rules`：安全規則；需另外發布。
+- `data/archive.json`、`data/demo.json`：真實初始紀錄、虛構示範，彼此隔離。
+- `docs/SPEC_V1.2.md`、`docs/TESTS.md`、`CHANGELOG.md`：文件。
+- 可使用 `node tests/smoke.cjs`、`node tests/cloud-mock.cjs` 進行本機回歸及模擬測試。
+
+官方參考：https://firebase.google.com/docs/web/setup 、 https://firebase.google.com/docs/auth/web/anonymous-auth 、 https://firebase.google.com/docs/auth/web/google-signin 、 https://firebase.google.com/docs/auth/web/auth-state-persistence 、 https://firebase.google.com/docs/firestore/security/rules-conditions 、 https://firebase.google.com/docs/firestore/security/rules-query 。

@@ -1,28 +1,39 @@
-# Alpha.1 驗收清單
+# Alpha.2 驗收清單
 
-## 程式層實測通過
+## 已通過（本機）
+- [x] JS module 語法檢查：app.js、firebase-cloud.js、setup.js。
+- [x] `node tests/smoke.cjs`：原 alpha.1 四頁、路由、排序、里程碑、記憶、退出、職業亮燈、徽章、資料隔離等回歸。
+- [x] `node tests/cloud-mock.cjs`：模擬 SDK 的空資料庫錯誤、Google 授權檢查、一次初始化 27 筆＋設定、不覆寫、不匯入示範、只查 published true、匿名持續性與 Google/匿名隔離。模擬並非 Rules 或雲端測試。
 
-- [x] `node --check js/app.js` 語法檢查。
-- [x] `node tests/smoke.cjs`：四頁渲染邏輯、七個副本排序、UWU 45 天／六里程碑／20 場次、新稱號、名單待確認、封存狀態。
-- [x] 玩家 ID 正確／錯誤、記憶狀態、退出、示範與正式資料隔離、直接網址不自動選定身分。
-- [x] 職業亮燈、徽章累積、回憶分類、場次內容、自我讚譽入口限制、鎖定副本與錯誤網址。
-- [x] 正式資料無虛構玩家及個人收藏，全員日期保持空值。
+## 實際部署驗收（待使用者操作）
+- [ ] 建立獨立 Firebase 專案；啟用 Google、Anonymous；Authorized domains 正確；發布 Firestore Rules。
+- [ ] setup.html 顯示正確 projectId；Google 登入後未授權；Console 新增唯一 UID 授權後再次登入成功。
+- [ ] 初始化 7 個副本、20 筆出團及 siteMeta/main，重按初始化拒絕；無虛構玩家。
+- [ ] 首頁顯示 Firestore 正式資料；UWU 6/20 出團切換；45 天；全員通關未知。刷新後仍讀 Firestore。
+- [ ] 新增暫時測試玩家，ID 正確可進入；錯誤 ID 拒絕；匿名 UID 存在；關閉重開記憶、退出後選擇清除；直接個人網址不選身分。刪除暫時測試玩家。
+- [ ] demo=1 不連雲端，示範 ID 和正式 ID 隔離；原有版型與網址不變。
+- [ ] SDK／設定錯誤時顯示明確失敗而非本機正式假資料。
+- [ ] 手機及桌面實際確認。
 
-## 部署後人工測試（未實際驗收）
+## Security Rules 驗收（必須在實際專案或 Emulator 驗證，尚未執行）
+使用 Firestore Rules Playground（或 Emulator），選擇 get/list/create/update/delete，設定匿名、google.com 與對應 UID。以 Console 建立的暫時資料測試後刪除；不要測試真實 IP 或玩家私密內容。
 
-本次 Chromium 因環境管理政策拒絕測試導覽（ERR_BLOCKED_BY_ADMINISTRATOR），因此下列測項不可標為完成。
+| 測項 | 預期 |
+|---|---|
+| 未登入／匿名 get raids/UWU | 允許 |
+| 匿名 create/update players、raids、sessions、collections 或 kudos、memories | 拒絕 |
+| 匿名 create adminAccess/{自己的UID} | 拒絕 |
+| 非授權 Google get privateAudit/測試文件 | 拒絕 |
+| 匿名／未登入 get privateAudit/測試文件 | 拒絕 |
+| 指定 Google UID get privateAudit/測試文件 | 允許 |
+| 指定 Google UID client create privateAudit/測試文件 | 拒絕 |
+| 公開已發布 memories/kudos（published=true）get 或條件查詢 | 允許 |
+| 未發布 memories/kudos（published=false）get、前台無條件 list | 拒絕 |
+| 指定 Google UID get 未發布記憶 | 允許 |
+| 管理者在初始化後 update/delete 核心文件 | 拒絕（完整 CRUD 等 alpha.3） |
+| 所有人從客戶端上傳 Storage | 拒絕（若已建立 bucket 且發布規則） |
 
-- [ ] GitHub Pages 部署成功；CSS、JS、JSON 均正常載入。
-- [ ] 桌面 Chrome / Edge：首頁、UWU、示範個人館、個人紀念頁完整呈現。
-- [ ] 手機 Safari / Chrome：390px 或相近寬度不橫向溢出，卡片、對話框及導覽可觸控。
-- [ ] 重新整理、直接貼上 URL、返回團隊頁、示範模式切換。
-- [ ] 示範模式輸入 `測試團員 ST`，勾選記憶；關閉分頁再開應記得，退出後清除。取消記憶時僅該分頁工作階段有效。
-- [ ] UWU 切換里程碑（6筆）與完整出團（20筆），點第12次顯示待補資料。
-- [ ] 示範個人紀念頁點亮 PLD 與 WAR，點亮圖示可查看日期／職位。徽章右上角 2 可點開兩位給予者。
-- [ ] 示範 UWU 回憶選語錄，只顯示示範語錄；第12次出團可查回憶。
-- [ ] 示範 ST 身分前往其他團員紀念頁，打開讚譽預覽；送出按鈕停用，自己頁無自我讚譽。
-- [ ] 正式模式不顯示任何測試玩家或示範回憶。
+若規則未通過、初始化因規則或配額失敗，不要改成全開測試模式；保留錯誤訊息供修正。
 
-## 尚未實作，不應驗收為已完成
-
-Firebase、寫入及上傳、管理者後台、匿名驗證、真實 IP 記錄、管理權限、資料備份復原。
+## 本版不驗收為完成
+完整管理後台、伺服器提交 API、IP 收集與 TTL、自身封存回憶讀取、封存數量、圖片上傳、徽章提交及去重、備份復原。
