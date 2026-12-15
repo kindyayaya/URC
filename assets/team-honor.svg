@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#E5D5A0" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+<title>並肩至終 — Together Until the End</title>
+<desc>中央一個玩家圓圈，外圍七個等距圓圈象徵共同作戰的七位夥伴。</desc>
+<g id="ornament"><circle cx="48" cy="48" r="44" opacity=".85"/><circle cx="48" cy="48" r="41.5" opacity=".65" stroke-width=".8"/>
+<path d="M 48.000 9.000 L 46.240 4.035 L 48.000 0.500 L 49.760 4.035 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 75.577 20.423 L 77.844 15.668 L 81.588 14.412 L 80.332 18.156 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 87.000 48.000 L 91.965 46.240 L 95.500 48.000 L 91.965 49.760 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 75.577 75.577 L 80.332 77.844 L 81.588 81.588 L 77.844 80.332 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 48.000 87.000 L 49.760 91.965 L 48.000 95.500 L 46.240 91.965 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 20.423 75.577 L 18.156 80.332 L 14.412 81.588 L 15.668 77.844 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 9.000 48.000 L 4.035 49.760 L 0.500 48.000 L 4.035 46.240 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 20.423 20.423 L 15.668 18.156 L 14.412 14.412 L 18.156 15.668 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 48.000 30.500 L 48.000 24.700" stroke-width=".9"/>
+<path d="M 54.647 29.137 L 59.300 15.933" stroke-width=".75" opacity=".85"/>
+<path d="M 56.461 30.431 L 64.488 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 58.603 31.042 L 66.026 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 61.682 37.089 L 66.217 33.473" stroke-width=".9"/>
+<path d="M 66.892 41.436 L 80.117 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 67.011 43.661 L 85.047 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 67.869 45.717 L 81.778 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 65.061 51.894 L 70.716 53.185" stroke-width=".9"/>
+<path d="M 64.911 58.678 L 76.749 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 63.246 60.158 L 77.710 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 62.173 62.111 L 72.094 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 55.593 63.767 L 58.109 68.993" stroke-width=".9"/>
+<path d="M 50.196 67.879 L 51.732 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 48.000 67.500 L 48.000 86.000" stroke-width=".75" opacity=".85"/>
+<path d="M 45.804 67.879 L 44.268 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 40.407 63.767 L 37.891 68.993" stroke-width=".9"/>
+<path d="M 33.827 62.111 L 23.906 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 32.754 60.158 L 18.290 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 31.089 58.678 L 19.251 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 30.939 51.894 L 25.284 53.185" stroke-width=".9"/>
+<path d="M 28.131 45.717 L 14.222 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 28.989 43.661 L 10.953 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 29.108 41.436 L 15.883 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 34.318 37.089 L 29.783 33.473" stroke-width=".9"/>
+<path d="M 37.397 31.042 L 29.974 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 39.539 30.431 L 31.512 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 41.353 29.137 L 36.700 15.933" stroke-width=".75" opacity=".85"/>
+</g>
+<circle id="player" cx="48" cy="48" r="17.5" stroke-width="1.7"/>
+<g id="companions" stroke-width="1.25">
+<circle cx="48.000" cy="18.000" r="6.7"/>
+<circle cx="71.455" cy="29.295" r="6.7"/>
+<circle cx="77.248" cy="54.676" r="6.7"/>
+<circle cx="61.017" cy="75.029" r="6.7"/>
+<circle cx="34.983" cy="75.029" r="6.7"/>
+<circle cx="18.752" cy="54.676" r="6.7"/>
+<circle cx="24.545" cy="29.295" r="6.7"/>
+</g>
+</svg>
