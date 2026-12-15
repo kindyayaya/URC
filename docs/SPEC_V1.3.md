@@ -83,7 +83,7 @@ URC 為固定團非商業數位紀念館。Every Clear Has a Story. 收藏共同
 
 - alpha.1 使用者回報測試完成。alpha.2 保留原頁面及永久網址；Firebase Web 設定由 `js/firebase-config.js` 提供，null 為本機預覽，正式雲端失敗不靜默回退；示範模式永遠本機。SDK 版本固定 13.4.0。
 - Firestore 八集合維持原名；另外 `siteMeta/main` 保存 schemaVersion 與 jobGroups。正式文件 ID：players=playerId、raids=raidId、raidMembers=raidId+playerId（須唯一）、collections=collectionId（後續伺服器保證玩家與副本唯一）、sessions=sessionId、badgeDefinitions=badgeId、memories=memoryId、kudos=kudosId（後續伺服器保證三方唯一／徽章去重）。初始化只建立 raids、sessions、siteMeta，不含未知玩家或示範資料。其他集合由後續 CRUD／提交服務建立。
-- 玩家只首次輸入 ID，背景匿名驗證、記住瀏覽器；離開個人模式清除玩家代號，技術匿名 UID 保留，不等同玩家身份。Google 管理者獨立 Auth app、記憶體工作階段；登入不等於管理權限，僅 Firebase Console 建立 `adminAccess/{UID}` 的 enabled=true 且 Google provider 才授權。adminAccess 不能由客戶端修改；專案 IAM 亦須由本人控制。
+- 玩家只首次輸入 ID，背景匿名驗證、記住瀏覽器；離開個人模式清除玩家代號，技術匿名 UID 保留，不等同玩家身份。Google 管理者獨立 Auth app、alpha.3h1 起瀏覽器持久登入（開啟後台重新查驗授權，公用電腦須登出）；登入不等於管理權限，僅 Firebase Console 建立 `adminAccess/{UID}` 的 enabled=true 且 Google provider 才授權。adminAccess 不能由客戶端修改；專案 IAM 亦須由本人控制。
 - `setup.html` 為首次初始化工具，不是完整管理後台；全批次拒絕覆寫，已初始化不能重複操作。alpha.2 規則允許前台讀公開核心集合，公開回憶與讚譽只查 published=true；禁止一般玩家所有直接寫入，管理者僅首次建立核心 seed。公開文件不得存私人備註、匿名 UID、IP。封存尚未實作自身與數量讀取；後續由受控服務處理。
 - `privateAudit`、`privateNotes` 目前只允許指定管理者讀取，客戶端寫入拒絕。未來 Cloud Functions 使用伺服器 UID、可信連線 IP、伺服器時間、投稿 ID、操作種類、expiresAt（90 天）等，在權限及節流檢查後提交；TTL 及刪除機制在 alpha.4/5 啟用並驗證。IP 不進永久備份；TTL 清除可能有延遲，後續後台不得顯示已過期資料。未實作 IP 收集、Functions 或 Storage 上傳，Storage 規則預設全拒絕。
 - 本機原功能回歸與 SDK 模擬測試通過；實際 Firebase 連線與 Rules 測試待專案設定，不能宣稱已完成安全驗收。alpha.3 先處理管理後台，再 alpha.4/5 實作互動服務。完整 ZIP 部署與驗收清單見 README、docs/TESTS。

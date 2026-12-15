@@ -1,3 +1,9 @@
+# V0.1.0-alpha.3h1 — 管理者登入記憶
+
+- 管理者 Firebase Auth 改用 browserLocalPersistence；開啟後台自動恢復並查驗管理權限。
+- 保留獨立的管理者及玩家 Auth；登出或其他分頁登出時清除後台顯示。
+- 不變更 Firestore 規則、資料、收藏編號及交易邏輯。
+
 # V0.1.0-alpha.3 — 管理者後台
 
 - 新增 admin.html 八個管理模組；保留已初始化的 Firebase 及公開頁面。

@@ -1,6 +1,10 @@
-# Ultimate Raid Collection — V0.1.0-alpha.3
+# Ultimate Raid Collection — V0.1.0-alpha.3h1
 
 Every Clear Has a Story.｜管理者後台
+
+## Alpha.3 → Alpha.3h1
+
+只更新 GitHub 網站檔案，不需發布規則或初始化資料庫。登入一次後測試 F5、新分頁、關閉瀏覽器再開啟，以及登出後重新開啟。
 
 ## 現有專案升級（Alpha.2 已完成初始化與驗收）
 
@@ -9,7 +13,7 @@ Every Clear Has a Story.｜管理者後台
 1. 不刪除 Firebase 專案、資料庫或 `adminAccess`，也不再次初始化。建議更新前確認 `siteMeta/main`、`raids`、`sessions` 及 `adminAccess` 仍存在。保留原 alpha.2-configured ZIP 與規則以便回復程式。
 2. 到 Firebase Console → Firestore → 規則，完整替換成此包 `firebase/firestore.rules`，按發布。不要使用測試模式或任意公開寫入。規則保留原 Google UID 授權、公開讀取與互動寫入拒絕，新增管理者交易式核心寫入。
 3. 解壓 ZIP，將內容上傳 GitHub `URC` repository 的 `main` 根目錄，覆蓋原有檔案；新檔 `admin.html`、`css/admin.css`、`js/admin.js`、`js/admin-model.js` 必須上傳。保留 `.nojekyll`。確認 Actions 部署成功。
-4. 開啟 https://kindyayaya.github.io/URC/admin.html ，使用原先授權的 Google 帳號登入。首頁頁尾也有管理後台入口。每次重新開啟管理頁需登入；玩家 ID 記憶不受影響。現有 Firebase Web config 已內建，不需 npm、Firebase CLI 或重新設定 Firebase Authentication。
+4. 開啟 https://kindyayaya.github.io/URC/admin.html ，使用原先授權的 Google 帳號登入。首頁頁尾也有管理後台入口。管理者登入後由 Firebase 持久保留於同一瀏覽器，重新開啟時重新查驗管理權限；公用電腦務必登出。玩家 ID 記憶不受影響。現有 Firebase Web config 已內建，不需 npm、Firebase CLI 或重新設定 Firebase Authentication。
 5. 確認總覽讀到原有 7 個副本與 20 場 UWU 出團（若已有自行修改則以正式資料為準）。先用既有 `alpha2-test` 測試修改、前台讀取，未被引用時可用玩家管理中的專用按鈕清除。按 docs/TESTS_ALPHA3.md 驗收新增權限。
 6. 若登入失敗，確認 `adminAccess/{原 Google UID}` 的 `enabled` 為 boolean true；若登入成功但儲存拒絕，確認 alpha.3 規則已發布。不要為排錯開放資料庫。管理者身分不會因知道網址而取得。
 

@@ -1,10 +1,10 @@
 // Version pinned to Firebase's documented CDN distribution.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'memories','kudos'];
-const version='0.1.0-alpha.3';
+const version='0.1.0-alpha.3h1';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -34,9 +34,16 @@ export async function ensureAnonymous(remember=true){
 // continuity; it is not a player identity and has no direct write permissions.
 export async function adminLogin(){
  admin??=make('urc-admin');await admin.auth.authStateReady();
- await setPersistence(admin.auth,inMemoryPersistence);
+ await setPersistence(admin.auth,browserLocalPersistence);
  const provider=new GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});
  return (await signInWithPopup(admin.auth,provider)).user;
+}
+// Restore the isolated administrator session without showing a Google popup.
+export async function adminCurrentUser(){
+ admin??=make('urc-admin');await admin.auth.authStateReady();return admin.auth.currentUser;
+}
+export async function observeAdminAuth(callback){
+ admin??=make('urc-admin');await admin.auth.authStateReady();return onAuthStateChanged(admin.auth,callback);
 }
 export async function adminAllowed(){
  const u=admin?.auth.currentUser;if(!u)return false;

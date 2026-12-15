@@ -1,6 +1,6 @@
 import {plan,ROLES,nextSession,previousParticipants,memberKey} from './admin-model.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cloud,db,tab='dashboard',busy=false,selection={},authorized=false;
+let cloud,db,tab='dashboard',busy=false,selection={},authorized=false,authorizedUid=null,hasAdminSession=false;
 const tabs={dashboard:'總覽',players:'玩家管理',raids:'副本管理',roster:'副本名單',sessions:'出團管理',clears:'通關管理',collections:'收藏內容',badges:'徽章管理'};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const msg=(s,error=false)=>{$('#result').textContent=s;$('#result').classList.toggle('error',error)};
@@ -36,10 +36,18 @@ function collections(){let c=db.collections.find(x=>x.collectionId===selection.c
 function badges(){let b=db.badgeDefinitions.find(x=>x.badgeId===selection.badge);return `<h2>徽章定義管理</h2>${picker('badge','新增或編輯徽章',[['','＋ 新增徽章'],...db.badgeDefinitions.map(b=>[b.badgeId,b.nameZh])],b?.badgeId||'')}${form('badge',hidden('editExisting',b?'1':'')+input('badgeId','永久徽章代號',b?.badgeId,'text',b?'readonly':'required')+input('nameZh','中文名稱',b?.nameZh,'text','required')+input('nameEn','英文名稱',b?.nameEn)+input('category','分類',b?.category)+select('scope','適用範圍',[['universal','通用'],['raid','副本專屬']],b?.scope||'universal')+select('raidId','適用副本（僅副本專屬）',[['','—'],...raidOptions()],b?.raidId)+input('icon','暫用文字圖示',b?.icon||'◇')+input('sortOrder','排序',b?.sortOrder??0,'number','min="0"')+area('description','徽章說明',b?.description)+check('active','開放此徽章（alpha.5 生效）',b?.active!==false),'儲存徽章')}<p class="small muted">正式圖示與授予功能後續開發。已建立的徽章適用範圍固定，停用不刪除歷史。</p>${table(['代號','名稱','適用範圍','狀態'],db.badgeDefinitions.map(b=>[b.badgeId,b.nameZh,b.scope==='raid'?b.raidId:'通用',b.active!==false?'啟用':'停用']))}`;}
 const renderers={dashboard,players,raids,roster,sessions:sessionEditor,clears,collections,badges};
 function render(){if(!authorized||!db)return;$('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" class="button" data-tab="${k}" aria-pressed="${tab===k}">${v}</button>`).join('');$('#module').innerHTML=renderers[tab]();$('#workspace').hidden=false;}
-function lock(v){busy=v;$('#login').disabled=v||authorized;$('#logout').disabled=v||!authorized;$('#reload').disabled=v||!authorized;$('#workspace').inert=v;}
+function lock(v){busy=v;$('#login').disabled=v||authorized;$('#logout').disabled=v||!hasAdminSession;$('#reload').disabled=v||!authorized;$('#workspace').inert=v;}
 async function reload(){db=await cloud.loadAdminArchive();render();}
-$('#login').onclick=async()=>{if(busy)return;lock(true);try{const user=await cloud.adminLogin();if(!await cloud.adminAllowed()){await cloud.adminLogout();throw Error('此 Google 帳號未取得管理授權');}authorized=true;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;await reload();msg('管理權限驗證成功，已讀取正式資料。');}catch(e){authorized=false;db=null;$('#workspace').hidden=true;$('#identity').textContent='';try{await cloud.adminLogout()}catch{}msg(e.message,true);}finally{lock(false)}};
-$('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();}catch(e){msg(e.message,true);}finally{authorized=false;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';msg('已退出管理後台。');lock(false)}};
+function clearAdmin(){authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
+async function enterAdmin(user){
+ hasAdminSession=true;
+ if(!await cloud.adminAllowed()){await cloud.adminLogout();hasAdminSession=false;throw Error('此 Google 帳號未取得管理授權');}
+ const data=await cloud.loadAdminArchive();
+ if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');
+ db=data;authorized=true;authorizedUid=user.uid;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;render();msg('管理權限驗證成功，已讀取正式資料。');
+}
+$('#login').onclick=async()=>{if(busy)return;lock(true);try{await enterAdmin(await cloud.adminLogin());}catch(e){clearAdmin();msg(e.message,true);}finally{lock(false)}};
+$('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();hasAdminSession=false;clearAdmin();msg('已退出管理後台。');}catch(e){msg('登出失敗：'+e.message,true);}finally{lock(false)}};
 $('#reload').onclick=async()=>{if(busy||!authorized)return;lock(true);try{await reload();msg('已重新讀取正式資料。')}catch(e){msg(e.message,true)}finally{lock(false)}};
 $('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;render();}});
 $('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;selection[k]=e.target.value;if(k==='raid'){delete selection.session;delete selection.clearSession;}render();}});
@@ -48,4 +56,16 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
  let id=changes[0].id;if(['firstClear','teamClear','deleteTest','confirmRoster'].includes(a)&&!confirm(a==='firstClear'?`確認首次通關及永久收藏編號 ${id}？`:a==='teamClear'?'確認團隊通關？此操作鎖定正式收藏名單。':a==='deleteTest'?'確定刪除暫時測試玩家？':'確認正式收藏名單？'))return;
  lock(true);let committed=false;try{await cloud.commitAdminChanges(db.revision,changes);committed=true;if(a==='player')selection.editPlayer=f.playerId;if(a==='raid')selection.editRaid=f.raidId;if(a==='session')selection.session=id;if(a==='badge')selection.badge=id;if(a==='deleteTest')delete selection.editPlayer;await reload();msg('儲存成功：'+id+(a==='firstClear'?'（永久收藏編號）':''));}catch(err){msg((committed?'已寫入，但重新讀取失敗；請按重新讀取資料，不要重複提交。':'未儲存，請確認規則或重新讀取資料：')+err.message,true);if(committed){db=null;$('#workspace').hidden=true;}}finally{lock(false)}
 });
-try{cloud=await import('./firebase-cloud.js');$('#login').disabled=false;msg('請使用已授權的 Google 帳號登入。')}catch(e){msg('Firebase SDK 載入失敗：'+e.message,true)}
+lock(true);
+try{
+ cloud=await import('./firebase-cloud.js');
+ await cloud.observeAdminAuth(user=>{
+  hasAdminSession=!!user;
+  if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}
+  lock(busy);
+ });
+ const user=await cloud.adminCurrentUser();
+ if(user){msg('正在恢復登入並驗證管理權限…');await enterAdmin(user);}
+ else msg('請使用已授權的 Google 帳號登入（此瀏覽器將記住登入）。');
+}catch(e){clearAdmin();msg('登入或權限檢查未完成：'+e.message,true);}
+finally{lock(false)}
