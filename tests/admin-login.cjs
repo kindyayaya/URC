@@ -1,6 +1,6 @@
 // UI control-flow simulation, not real browser persistence or Firestore rules.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const src=fs.readFileSync(require('node:path').join(__dirname,'../js/admin.js'),'utf8').replace(/^import .*;\n/m,'').replace("await import('./firebase-cloud.js')","mockCloud");
+const src=fs.readFileSync(require('node:path').join(__dirname,'../js/admin.js'),'utf8').replace(/^import .*;\n/gm,'').replace("await import('./firebase-cloud.js')","mockCloud");
 const owner={uid:'owner',email:'owner@example.test'}, data={revision:0,players:[],raids:[],sessions:[],collections:[],raidMembers:[],badgeDefinitions:[],jobGroups:[]};
 async function boot(initial,allowed=true,loadFail=false){
  const nodes=new Map();const get=s=>{if(!nodes.has(s))nodes.set(s,{hidden:true,disabled:true,innerHTML:'',textContent:'',classList:{toggle(){}},addEventListener(){}});return nodes.get(s);};

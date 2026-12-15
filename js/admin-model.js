@@ -25,6 +25,13 @@ const mutableRaid=r=>need(r.status!=='cleared','團隊已通關；為保留歷�
 function clearData(db,f){const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');const p=player(db,f.playerId);const n=num(f.clearSession,1,999999),s=need(session(db,r.raidId,n),'請先建立該次出團');const d=date(f.clearDate,true);need(d>=r.startDate,'通關不得早於攻略開始');need(s.date===d,'通關日期必須與該場次日期一致，請先補齊出團日期');roleJob(db,f.job,f.role);if(s.participants!==null&&Array.isArray(s.participants)){need(s.participants.some(x=>x.playerId===p.playerId&&x.job===f.job&&x.role===f.role),'出團名單、職業、職位與通關資料不符');}else need(f.attest===true,'出團名單尚未補齊，請確認為符合資格的固團出團');return {r,p,n,d,record:{job:f.job,role:f.role,clearDate:d,clearSession:n}};}
 export function nextSession(db,r){return Math.max(0,...db.sessions.filter(s=>s.raidId===r).map(s=>s.sessionNumber))+1;}
 export function previousParticipants(db,r){return [...db.sessions].filter(s=>s.raidId===r).sort((a,b)=>b.sessionNumber-a.sessionNumber)[0]?.participants??null;}
+// Defaults are suggestions only. Saved firstClear snapshots are independent.
+export function clearProfileDefaults(db,p,clearDate){
+ const history=db.collections.filter(c=>c.playerId===p.playerId&&c.firstClear&&(!clearDate||c.firstClear.clearDate<=clearDate)).map(c=>c.firstClear).sort((a,b)=>String(b.clearDate).localeCompare(String(a.clearDate)));
+ const name=String(p.characterName??'').trim()||history.find(f=>String(f.characterName??'').trim())?.characterName||p.displayName||'';
+ const server=String(p.server??'').trim()||history.find(f=>String(f.server??'').trim())?.server||'';
+ return {characterName:name,server};
+}
 export function plan(db,action,f){
  let out=[];const put=(n,k,data)=>out.push(change(db,n,k,data));
  switch(action){
@@ -32,7 +39,7 @@ export function plan(db,action,f){
   const k=id(f.playerId),old=lookup(db,'players',k);need(!!old===!!f.editExisting,'永久代號已使用或已不存在，請重新選擇');const name=required(f.displayName,'請輸入玩家 ID',80),aliases=lines(f.aliases).map(x=>text(x,80));need(aliases.length<=20,'別名最多 20 個');need(new Set([name,...aliases].map(norm)).size===aliases.length+1,'玩家名稱或別名重複');
   need(!db.players.some(p=>p.playerId!==k&&([p.displayName,...(p.aliases||[])].some(a=>[name,...aliases].map(norm).includes(norm(a)))||p.urlAliases?.includes(k))),'玩家名稱、別名或永久代號已使用');
   need(['member','companion'].includes(f.memberType),'身分類型錯誤');
-  put('players',k,{playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,joinedAt:old?.joinedAt??date(f.joinedAt)});break;
+  put('players',k,{playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,joinedAt:old?.joinedAt??date(f.joinedAt),...(f.characterName===undefined?{}:{characterName:text(f.characterName,100)||null}),...(f.server===undefined?{}:{server:text(f.server,100)||null})});break;
  }
  case 'deleteTest':{
   const k='alpha2-test',p=need(lookup(db,'players',k),'測試玩家不存在');need(p.displayName==='Alpha2測試','測試玩家已更名，不允許刪除');need(!db.raidMembers.some(x=>x.playerId===k)&&!db.collections.some(x=>x.playerId===k)&&!db.sessions.some(s=>s.participants?.some(x=>x.playerId===k)),'此玩家已被引用，不允許刪除');out.push({name:'players',id:k,remove:true,exists:true});break;
