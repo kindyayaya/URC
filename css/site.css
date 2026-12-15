@@ -3,3 +3,6 @@
 
 /* Chinese job names require more width while retaining wrap on mobile. */
 .job{min-width:70px;padding:5px 8px;white-space:nowrap}
+
+/* Alpha.4 */
+.capsule-photo{margin:.55rem 0}.capsule-photo img{display:block;max-height:520px;object-fit:contain;border-radius:8px}#capsule-form{display:grid;gap:12px}#capsule-form label{display:grid;gap:5px}#capsule-form label.check{display:flex;align-items:flex-start;gap:8px}#capsule-form input[type=file]{max-width:100%}#capsule-result{overflow-wrap:anywhere}.memory p{overflow-wrap:anywhere}

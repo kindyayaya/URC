@@ -2,11 +2,12 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
-const all=[...core,'memories','kudos'];
-const version='0.1.0-alpha.3h3';
+const all=[...core,'kudos'];
+const version='0.1.0-alpha.4';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
-function make(name){const app=initializeApp(config(),name);return {auth:getAuth(app),store:getFirestore(app)};}
+function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
 export async function loadArchive(){
  main??=make('urc-collector');
@@ -18,7 +19,7 @@ export async function loadArchive(){
   const snap=await getDocsFromServer(core.includes(name)?ref:query(ref,where('published','==',true)));
   return [name,snap.docs.map(d=>d.data())];
  }));
- const data={schemaVersion:1,siteVersion:version,jobGroups:m.jobGroups,...Object.fromEntries(entries)};
+ const data={schemaVersion:1,siteVersion:version,jobGroups:m.jobGroups,memories:[],...Object.fromEntries(entries)};
  // A corrupted core dataset must not silently turn into an empty site.
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
  return data;
@@ -85,4 +86,11 @@ export async function commitAdminChanges(revision,changes){
   for(let i=0;i<refs.length;i++){let x=changes[i];if(x.remove)tx.delete(refs[i]);else tx.set(refs[i],{...x.data,...(!x.exists?{createdAt:serverTimestamp()}:{}),updatedAt:serverTimestamp()},{merge:true});}
   tx.update(meta,{adminRevision:revision+1,adminUpdatedAt:serverTimestamp()});
  });
+}
+
+export async function capsuleCall(name,data,asAdmin=false){
+ const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
+ await ctx.auth.authStateReady();
+ if(asAdmin&&!await adminAllowed())throw Error('管理者未授權');
+ return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:90000})(data)).data;
 }
