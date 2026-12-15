@@ -53,9 +53,9 @@ export function plan(db,action,f){
  case 'session':{
   const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');const n=num(f.sessionNumber,1,999999),old=session(db,r.raidId,n),k=old?.sessionId||sid(r.raidId,n);need(old||n===nextSession(db,r.raidId),'新增場次須依序編號');const d=date(f.date);need(!d||d>=r.startDate,'出團日期不得早於攻略開始');
   const neighbors=db.sessions.filter(s=>s.raidId===r.raidId&&s.date&&s.sessionNumber!==n);need(!d||!neighbors.some(s=>s.sessionNumber<n?s.date>d:s.date<d),'出團日期與前後場次順序不符');
-  const participants=f.unknown?null:f.participants||[];if(participants!==null){need(participants.length<=8,'最多八位已知參與者');need(new Set(participants.map(x=>x.playerId)).size===participants.length&&new Set(participants.map(x=>x.role)).size===participants.length,'出團玩家或職位重複');for(let x of participants){player(db,x.playerId);roleJob(db,x.job,x.role);}}
+  const participants=f.unknown?null:f.participants||[];if(participants!==null){need(participants.length<=32,'最多32筆參與配置');need(new Set(participants.map(x=>`${x.playerId}|${x.job}|${x.role}`)).size===participants.length,'出團玩家、職業及職位完全重複');for(let x of participants){player(db,x.playerId);roleJob(db,x.job,x.role);}}
   const refs=db.collections.filter(c=>c.raidId===r.raidId).flatMap(c=>[c.firstClear,...(c.jobClears||[])].filter(j=>j.clearSession===n).map(j=>({playerId:c.playerId,...j})));if(r.firstClearSession===n)need(d===r.firstClearDate,'不可變更已知初通關場次日期');if(r.teamClearSession===n)need(d===r.teamClearDate,'不可變更團隊通關場次日期');for(let j of refs){need(d===j.clearDate,'不可變更已引用的通關日期');need(participants===null||participants.some(x=>x.playerId===j.playerId&&x.role===j.role&&x.job===j.job),'參與配置與既有通關紀錄不符');}
-  put('sessions',k,{sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress:text(f.progress,1000)||null,isMilestone:!!f.isMilestone,participants,duration:f.duration===''||f.duration==null?null:num(f.duration,1,1440),videoLinks:lines(f.videoLinks).map(link).filter(Boolean)});break;
+  put('sessions',k,{sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress:text(f.progress,1000)||null,strategy:text(f.strategy,1000)||null,isMilestone:!!f.isMilestone,participants,duration:f.duration===''||f.duration==null?null:num(f.duration,1,1440),videoLinks:lines(f.videoLinks).map(link).filter(Boolean)});break;
  }
  case 'firstClear':{
   const {r,p,n,d,record}=clearData(db,f);mutableRaid(r);const m=lookup(db,'raidMembers',memberKey(r.raidId,p.playerId));need(m?.collectionEligible&&p.memberType==='member','只有指定固團收藏成員可登錄初通關');need(!coll(db,r.raidId,p.playerId),'已存在個人收藏，請使用職業追加');
@@ -73,9 +73,63 @@ export function plan(db,action,f){
  case 'teamClear':{
   const r=raid(db,f.raidId);mutableRaid(r);const ms=roster(db,r.raidId);need(r.rosterConfirmed&&ms.length>0,'請先確認正式收藏名單');const cs=ms.map(m=>need(coll(db,r.raidId,m.playerId),'尚有指定團員未通關'));need(f.confirm===true,'請確認全員通關');const latest=[...cs].sort((a,b)=>b.firstClear.clearSession-a.firstClear.clearSession)[0].firstClear;need(r.firstClearDate&&latest.clearDate>=r.firstClearDate&&latest.clearSession>=r.firstClearSession,'團隊通關資料與初通關不一致');put('raids',r.raidId,{status:'cleared',teamClearDate:latest.clearDate,teamClearSession:latest.clearSession});break;
  }
+ case 'thanks':{
+  const r=raid(db,f.raidId),names=String(f.names??'').split(/\r?\n/).map(x=>text(x,100)).filter(Boolean);need(names.length<=500,'致謝最多500人');need(new Set(names.map(norm)).size===names.length,'致謝名稱重複');const old=r.specialThanks||[];put('raids',r.raidId,{specialThanks:names.map(name=>({name,sessionIds:old.find(t=>norm(t.name??t)===norm(name))?.sessionIds||[]}))});break;
+ }
  case 'badge':{
   const k=id(f.badgeId),old=lookup(db,'badgeDefinitions',k);need(!!old===!!f.editExisting,'徽章代號已使用或已不存在，請重新選擇');need(['universal','raid'].includes(f.scope),'徽章適用範圍錯誤');const rid=f.scope==='raid'?raid(db,f.raidId).raidId:null;if(old)need(old.scope===f.scope&&(old.raidId??null)===rid,'既有徽章不可變更適用範圍，請新增徽章');put('badgeDefinitions',k,{badgeId:k,nameZh:required(f.nameZh,'請輸入徽章名稱'),nameEn:text(f.nameEn),description:text(f.description,2000),category:text(f.category),icon:text(f.icon,20)||'◇',scope:f.scope,raidId:rid,sortOrder:num(f.sortOrder,0,9999),active:!!f.active});break;
  }
  default:throw Error('未知管理操作');
  }return out;
+}
+
+// Batch import is a pure preview: no network writes until the owner confirms.
+export function planImport(db, payload){
+ need(payload?.format==='urc-session-import-v1'&&Array.isArray(payload.sessions),'不支援的匯入格式');
+ const r=raid(db,id(payload.raidId,true)); need(r.status!=='locked','請先設定攻略開始日期');
+ need(payload.sessions.length>0&&payload.sessions.length<=80,'單次匯入限 1 至 80 場');
+ const old=db.sessions.filter(s=>s.raidId===r.raidId), rows=[...payload.sessions].sort((a,b)=>a.sessionNumber-b.sessionNumber), changes=[], preview=[], unmatched=new Map(), warnings=[];
+ const used=new Set(), assigned=new Set(), nums=new Set();
+ const byName=new Map();for(const p of db.players){for(const n of new Set([p.playerId,p.displayName,...(p.aliases||[])].map(norm).filter(Boolean))){if(!byName.has(n))byName.set(n,[]);byName.get(n).push(p);}}
+ const eligible=new Set(db.raidMembers.filter(m=>m.raidId===r.raidId).map(m=>m.playerId));
+ const migration=payload.migration==='uwu-20261208';need(!payload.migration||migration,'不支援的場次修正');
+ let shifted=false;
+ if(migration){need(r.raidId==='UWU'&&rows.length===21&&rows.every((x,i)=>x.sessionNumber===i+1)&&rows[18].date==='2026-12-08'&&rows[19].date==='2026-12-09'&&rows[20].date==='2026-12-10','UWU 修正資料不符');
+  const dec9=old.find(s=>s.date==='2026-12-09'),dec10=old.find(s=>s.date==='2026-12-10');
+  need(dec9&&dec10,'找不到原始 12/09 與 12/10 場次，請勿直接匯入');
+  shifted=dec9.sessionNumber===19&&dec10.sessionNumber===20;
+  need(shifted||dec9.sessionNumber===20&&dec10.sessionNumber===21&&old.some(s=>s.sessionNumber===19&&s.date==='2026-12-08'),'既有場次排列不符預期，請先確認');
+  if(shifted){need(!old.some(s=>s.sessionNumber>20||s.date==='2026-12-08'),'已有額外場次，請人工確認後再修正');need(r.status!=='cleared'&&r.firstClearDate==='2026-12-10'&&r.firstClearSession===20&&!r.teamClearSession,'初通關或全員通關資料已變更，停止修正');need(!db.collections.some(c=>c.raidId===r.raidId&&[c.firstClear,...(c.jobClears||[])].some(j=>j?.clearSession>=19)),'已有第19場以後的個人通關引用，須先人工遷移');warnings.push('原第19、20場改為第20、21場，保留原文件 ID；新增12/08第19場，初通關改為21次。');}
+ }
+ for(const row of rows){
+  const n=num(row.sessionNumber,1,999999), d=date(row.date,true);need(d>=r.startDate,'出團日期早於攻略開始');need(!nums.has(n),'匯入場次重複');nums.add(n);
+  const dated=old.filter(s=>s.date===d), numbered=old.find(s=>s.sessionNumber===n);let prev;
+  if(migration&&shifted&&n>=19){prev=n===19?undefined:old.find(s=>s.sessionNumber===n-1);need(!prev||prev.date===d,'場次修正日期不符');}
+  else {prev=numbered;need(!prev?.date||prev.date===d,`第${n}場既有日期不同，停止匯入`);need(!dated.some(s=>s.sessionId!==prev?.sessionId),`日期 ${d} 已存在其他場次`);}
+  const k=prev?.sessionId||(migration&&shifted&&n===19?'UWU-20261208':sid(r.raidId,n));need(!assigned.has(k)&&(!old.some(s=>s.sessionId===k)||!!prev),'場次文件重複');assigned.add(k);if(prev)used.add(prev.sessionId);
+  need(Array.isArray(row.participants)&&row.participants.length>0&&row.participants.length<=32,'參與名單格式錯誤');
+  const parts=[], guests=[], outside=[];for(const x of row.participants){const name=required(x.name,'缺少角色名稱',100);roleJob(db,x.job,x.role);const matches=byName.get(norm(name))||[];need(matches.length<=1,`角色 ${name} 對應多個玩家，請先修正別名`);const p=matches[0];
+   if(!p){guests.push(name);const key=norm(name);if(!unmatched.has(key))unmatched.set(key,{name,sessionIds:new Set()});unmatched.get(key).sessionIds.add(k);continue;}
+   if(!eligible.has(p.playerId)){outside.push(name);continue;}
+   parts.push({playerId:p.playerId,job:x.job,role:x.role});}
+  need(!outside.length,`第${n}場已登錄但未加入本副本名單：${[...new Set(outside)].join('、')}；請先加入副本名單或校正別名`);
+  const participants=[...new Map(parts.map(p=>[`${p.playerId}|${p.job}|${p.role}`,p])).values()];need(participants.length<=32,'參與配置超過32筆');
+  for(const c of db.collections.filter(c=>c.raidId===r.raidId)){for(const j of [c.firstClear,...(c.jobClears||[])])if(j?.clearSession===n){need(j.clearDate===d&&participants.some(p=>p.playerId===c.playerId&&p.job===j.job&&p.role===j.role),'匯入配置與既有通關紀錄不符');}}
+  if(r.teamClearSession===n)need(r.teamClearDate===d,'團隊通關日期不符');if(!shifted&&r.firstClearSession===n)need(r.firstClearDate===d,'初通關日期不符');
+  const videos=row.videoLinks??[];need(Array.isArray(videos)&&videos.length<=50,'影片清單格式錯誤');
+  const videoLinks=[...new Set([...(prev?.videoLinks||[]).map(v=>link(typeof v==='string'?v:v.url)),...videos.map(link)].filter(Boolean))];need(videoLinks.length<=50,'合併後影片數量過多');
+  const progress=text(row.progress,1000)||prev?.progress||null,strategy=text(row.strategy,1000)||prev?.strategy||null,isMilestone=row.isMilestone===true||prev?.isMilestone===true;
+  const data={sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress,strategy,isMilestone,participants,videoLinks};
+  const oldParts=prev?.participants;const keyParts=x=>JSON.stringify((x||[]).map(p=>`${p.playerId}|${p.job}|${p.role}`).sort());
+  const conflicts=[];if(oldParts?.length&&keyParts(oldParts)!==keyParts(participants))conflicts.push('既有參與配置將取代');if(prev?.progress&&prev.progress!==progress)conflicts.push(`進度：${prev.progress} → ${progress}`);if(prev?.strategy&&prev.strategy!==strategy)conflicts.push(`攻略方式：${prev.strategy} → ${strategy}`);
+  preview.push({n,d,k,oldNumber:prev?.sessionNumber??null,progress,participants,guests:[...new Set(guests)],videos:videoLinks.length,conflicts,oldParticipants:oldParts||[]});changes.push(change(db,'sessions',k,data));
+ }
+ // Validate the resulting chronological numbering, including untouched sessions.
+ const resulting=[...old.filter(s=>!used.has(s.sessionId)),...changes.map(c=>c.data)].sort((a,b)=>a.sessionNumber-b.sessionNumber);
+ need(resulting.every((s,i)=>s.sessionNumber===i+1),'匯入後場次編號不連續');let last='';for(const s of resulting){if(s.date){need(s.date>=last,'匯入後日期順序不正確');last=s.date;}}
+ const thanks=new Map();for(const t of r.specialThanks||[]){const name=typeof t==='string'?t:t.name;if(name)thanks.set(norm(name),{name,sessionIds:new Set(t.sessionIds||[])});}
+ for(const [key,g] of unmatched){const existing=thanks.get(key);if(existing)for(const x of g.sessionIds)existing.sessionIds.add(x);else thanks.set(key,g);}
+ const specialThanks=[...thanks.values()].map(x=>({name:x.name,sessionIds:[...x.sessionIds]}));need(specialThanks.length<=500,'致謝名單超過500人');
+ changes.push(change(db,'raids',r.raidId,{specialThanks,...(shifted?{firstClearSession:21}:{})}));
+ return {changes,preview,unmatched:[...unmatched.values()].map(g=>({name:g.name,count:g.sessionIds.size})),warnings,specialThanks};
 }
