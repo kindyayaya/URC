@@ -96,3 +96,7 @@ URC 為固定團非商業數位紀念館。Every Clear Has a Story. 收藏共同
 - 管理寫入使用 transaction 與 `siteMeta/main.adminRevision` 版本檢查，同時更新 timestamp，不需手動建立 revision。規則要求指定 Google 管理者且同一交易中 revision 前進，原 `adminAccess` 禁止客戶端寫入。管理 UI 負責業務欄位驗證，Console/IAM 可繞過客戶端規則，不能與後台同時編輯而期待版本自動同步。
 - 暫時測試玩家 `alpha2-test` 可由後台在未被核心資料引用時專門刪除，其他正式資料暫不提供刪除。媒體僅接受 HTTPS 連結，文字徽章圖示占位；圖片真實上傳、回憶、讚譽與 IP 後端仍未啟用。
 - 本版 Node 回歸、模型與 SDK 模擬測試通過。未執行真實 Firebase 或 Emulator 規則測試，Chromium 受環境限制，正式頁面與新規則需部署驗收。下一版 alpha.4 啟用時光膠囊及安全投稿後端。
+
+## Alpha.3h1.1 補充：出團錄影
+
+- 每場出團既有 `sessions.videoLinks` 支援一或多個 HTTPS 影片連結，管理後台每行輸入一個。攻略歷程標記錄影數量，當日紀錄顯示觀看入口，未填則隱藏。與時光膠囊解封無關，連結為公開出團資料；影片觀看仍依平台權限。批次匯入規劃納入此欄位，尚未實作。

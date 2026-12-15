@@ -1,3 +1,9 @@
+# V0.1.0-alpha.3h1.1 — 出團錄影觀看入口
+
+- 沿用既有 sessions.videoLinks，於攻略歷程顯示影片數量並在當日紀錄提供觀看連結。
+- 支援多筆 HTTPS 影片網址、無影片時隱藏區塊；不變更資料結構、安全規則、管理者登入及交易機制。
+- 批次匯入功能仍待 alpha.3h2。
+
 # V0.1.0-alpha.3h1 — 管理者登入記憶
 
 - 管理者 Firebase Auth 改用 browserLocalPersistence；開啟後台自動恢復並查驗管理權限。

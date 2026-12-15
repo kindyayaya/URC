@@ -1,6 +1,10 @@
-# Ultimate Raid Collection — V0.1.0-alpha.3h1
+# Ultimate Raid Collection — V0.1.0-alpha.3h1.1
 
 Every Clear Has a Story.｜管理者後台
+
+## Alpha.3h1 → Alpha.3h1.1（出團錄影）
+
+只更新 GitHub 檔案，不需變更規則或初始化。管理後台 → 出團管理 → 影片 HTTPS 網址（每行一個） → 儲存。前台攻略歷程顯示錄影數量；點擊場次後可開啟影片。沒有影片時不顯示影片區塊。出團資料本身為公開資料，錄影連結亦公開；YouTube 不公開影片（知道連結者可看）不等於私人影片。
 
 ## Alpha.3 → Alpha.3h1
 

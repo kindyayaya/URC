@@ -4,7 +4,7 @@ import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersist
 import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'memories','kudos'];
-const version='0.1.0-alpha.3h1';
+const version='0.1.0-alpha.3h1.1';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
