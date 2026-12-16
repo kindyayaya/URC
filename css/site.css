@@ -70,3 +70,11 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .team-ritual .ritual-ring{animation:ritual-ring-rise 1.5s ease-out 1.9s both;opacity:1}
 .team-ritual .ritual-companions{animation:ritual-seven-on 100ms steps(1,end) 3.3s both;opacity:1}
 @keyframes ritual-seven-on{from{opacity:0}to{opacity:1}}
+
+/* Beta.2.1: layout controls only; existing ritual timings retained. */
+.team-ritual .ritual-actions > .button{width:100%;justify-content:center}
+.ritual-controls{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:8px;width:100%}
+.ritual-controls .button{font-size:.8rem}
+.certificate-result>.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.certificate-result>.actions>.button{font-size:.85rem;padding:8px 10px;min-height:40px;white-space:nowrap}
+@media(min-width:651px){.certificate[data-orientation=landscape] .certificate-result>.actions{justify-content:center}}
