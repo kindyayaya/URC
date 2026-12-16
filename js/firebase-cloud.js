@@ -5,7 +5,7 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'kudos'];
-const version='0.1.0-beta.2.1';
+const version='0.1.0-beta.2.2';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
