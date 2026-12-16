@@ -80,3 +80,32 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 @media(min-width:651px){.certificate[data-orientation=landscape] .certificate-result>.actions{justify-content:center}}
 
 .honor-replay-icon{position:absolute;top:8px;right:47px;border:0;background:transparent;color:var(--muted);font-size:1.55rem;line-height:1.4;padding:0 5px;cursor:pointer}.honor-replay-icon:hover{color:var(--gold)}#password-fields[hidden],#change-password[hidden],#logout[hidden]{display:none!important}
+
+/* Beta.2.4: right column determines the journey panel height, independently of the list. */
+@media (min-width:801px){
+ .raid-journey-layout{align-items:stretch}
+ .raid-journey-column{position:relative;min-width:0;min-height:0}
+ .raid-journey-panel{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0}
+ .raid-journey-panel #timeline{flex:1;min-height:0;display:flex;flex-direction:column}
+ .raid-journey-panel .timeline{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding-right:8px;scrollbar-gutter:stable}
+}
+@media (max-width:800px){
+ .raid-journey-panel .timeline{max-height:60vh;max-height:60dvh;overflow-y:auto;overscroll-behavior-y:contain;padding-right:6px;scrollbar-gutter:stable}
+}
+.raid-journey-panel .timeline{scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent}
+.raid-journey-panel .timeline:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+/* Shared action icon size, colour and keyboard/hover tooltips; no layout shift. */
+:root{--action-icon-size:20px;--action-icon-hit:34px;--action-icon-hover:#b69b65}
+.close,.honor-replay-icon,.portrait-menu summary,.capsule-photo-remove{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:var(--action-icon-hit);height:var(--action-icon-hit);min-width:var(--action-icon-hit);min-height:var(--action-icon-hit);padding:0;line-height:1;font-size:0;border:1px solid transparent;border-radius:5px;color:var(--muted)}
+.close{top:8px;right:8px}.honor-replay-icon{top:8px;right:48px}
+.close,.honor-replay-icon{background:transparent;z-index:3}
+#detail-body>h2{padding-right:34px}#detail-body:has(.honor-replay-icon)>h2{padding-right:72px}
+.close::before,.honor-replay-icon::before,.portrait-menu summary::before,.capsule-photo-remove::before{content:"";display:block;width:var(--action-icon-size);height:var(--action-icon-size);background:currentColor;mask:var(--action-icon) center / contain no-repeat;pointer-events:none}
+.close,.capsule-photo-remove{--action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E")}
+.honor-replay-icon{--action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 4v6h-6M20 10a8 8 0 1 0 .2 5'/%3E%3C/svg%3E")}
+.portrait-menu summary{--action-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='19' cy='12' r='1.7'/%3E%3C/svg%3E");position:relative}
+.capsule-refresh{position:relative}
+.close:hover,.honor-replay-icon:hover,.portrait-menu summary:hover,.capsule-photo-remove:hover,.capsule-refresh.button:hover:not(:disabled),.close:focus-visible,.honor-replay-icon:focus-visible,.portrait-menu summary:focus-visible,.capsule-photo-remove:focus-visible,.capsule-refresh.button:focus-visible{color:var(--action-icon-hover)}
+.close::after,.honor-replay-icon::after,.portrait-menu summary::after,.capsule-photo-remove::after,.capsule-refresh::after{content:attr(aria-label);position:absolute;top:calc(100% + 3px);right:0;z-index:10;padding:3px 7px;border:1px solid var(--gold-dim);border-radius:4px;background:var(--context-header,#101923);color:var(--ink);font:normal 12px/1.5 system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}
+.close:hover::after,.honor-replay-icon:hover::after,.portrait-menu:not([open]) summary:hover::after,.capsule-photo-remove:hover::after,.capsule-refresh:hover::after,.close:focus-visible::after,.honor-replay-icon:focus-visible::after,.portrait-menu:not([open]) summary:focus-visible::after,.capsule-photo-remove:focus-visible::after,.capsule-refresh:focus-visible::after{opacity:1;visibility:visible}
+@media(prefers-reduced-motion:reduce){.close::after,.honor-replay-icon::after,.portrait-menu summary::after,.capsule-photo-remove::after,.capsule-refresh::after{transition:none}}
