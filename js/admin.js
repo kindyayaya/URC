@@ -1,4 +1,4 @@
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=b25';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b1';
 import {jobName} from './job-names.js';
 import {planImport,plan,ROLES,nextSession,previousParticipants,memberKey,clearProfileDefaults} from './admin-model.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +77,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=b25');
+ cloud=await import('./firebase-cloud.js?v=v020b1');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

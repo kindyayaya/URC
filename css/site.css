@@ -122,3 +122,65 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .portrait-existing-option img{width:72px;height:60px;object-fit:contain;background:var(--bg);flex:none}
 .portrait-existing-option span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:390px){#brand-zh{font-size:.7em;margin-left:.3em}.portrait-existing-option img{width:56px;height:48px}}
+
+/* V0.2.0-beta.1: actual glyph-height alignment; canvas refines for installed fonts. */
+#brand-zh{font-size:.95em;position:relative;vertical-align:baseline}
+@media(max-width:390px){#brand-zh{font-size:.95em}}
+#details.award-modal{background:#14281f;position:fixed;isolation:isolate;overflow:auto;max-width:min(620px,calc(100vw - 24px));width:620px}
+#details.award-modal[data-award-type=kudos]{max-width:min(540px,calc(100vw - 24px));width:540px}
+#details.award-modal[data-award-type=team]{max-width:min(540px,calc(100vw - 24px));width:540px}
+#details.award-modal #detail-title{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#details.award-modal .close{left:8px;right:auto;top:8px}
+#details.award-modal .award-replay{right:8px;top:8px;left:auto;color:#e5d5a0}
+#details.award-modal .ritual{padding:36px 4px 6px;gap:11px;background:none}
+#details.award-modal .ritual-result,#details.award-modal .kudos-ritual-art{animation:none!important;transform:none}
+#details.award-modal .team-ritual .ritual-sigil{width:240px;max-width:100%;margin:10px 0}
+#details.award-modal .team-ritual .ritual-core,#details.award-modal .team-ritual .ritual-companions,#details.award-modal .team-ritual .ritual-ring{animation:none!important;opacity:0}
+#details.award-modal .award-wash{position:absolute;inset:0;z-index:10;pointer-events:none;opacity:0;border-radius:inherit}
+#details.award-modal .team-ritual .ritual-actions{max-width:390px;width:100%;display:grid;gap:7px}
+#details.award-modal .award-team-title{font-size:12px;letter-spacing:.16em}
+#details.award-modal .clear-ritual{display:block;--light:#fff3c8;--certGold:#c6a66b}
+.award-certificate{position:relative;padding:30px 25px 27px;isolation:isolate;text-align:center;min-width:0}
+.award-frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:-1}
+.award-frame rect{fill:none;stroke:var(--certGold);vector-effect:non-scaling-stroke}
+.award-frame .outer{width:calc(100% - 2px);height:calc(100% - 2px);stroke-width:1.2}
+.award-frame .inner{width:calc(100% - 12px);height:calc(100% - 12px);stroke-width:.65;opacity:.85}
+.award-spark{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,var(--light),transparent 65%);opacity:0}
+.award-certificate h2{font-size:clamp(18px,3vw,24px);color:#e5d5a0;line-height:1.45;margin:8px 0 13px;overflow-wrap:anywhere}
+.award-cert-body{display:grid;gap:12px;align-items:center}
+.award-certificate[data-layout=portrait] .award-cert-body{grid-template-columns:minmax(0,.9fr) minmax(0,1fr)}
+.award-photo{position:relative;display:flex;align-items:center;justify-content:center;background:#0d1b16;border:1px solid #c6a66b70;min-width:0;overflow:hidden;aspect-ratio:var(--photo-ratio,16/9);max-height:245px}
+.award-photo img{width:100%;height:100%;display:block;object-fit:contain;margin:0;max-width:100%;max-height:100%}
+.award-photo[data-layout=portrait]{aspect-ratio:var(--photo-ratio,3/4);max-height:none}
+.award-photo[data-layout=none]{background:none;border:0;height:126px;aspect-ratio:auto}
+.award-photo[data-layout=none] img{width:110px;height:110px}
+.award-identity,.award-info{min-width:0;overflow-wrap:anywhere}
+.award-identity h3{font-size:24px;margin:0 0 4px;color:#f0e4cd}
+.award-info{display:grid;gap:9px;margin-top:10px}
+.award-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-block:1px solid #c6a66b50;padding:10px 0}
+.award-detail-grid span{display:block;font-size:12px;color:#a6bdb0}
+.award-certificate .serial{font:600 17px ui-monospace,monospace;color:#e5d5a0;overflow-wrap:anywhere}
+.award-ornaments{position:absolute;inset:0;pointer-events:none;color:var(--certGold);z-index:1}
+.award-ornaments svg{position:absolute;fill:none;stroke:currentColor;stroke-width:.9;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+.award-ornaments .corner{width:38px;height:38px}.award-ornaments .tl{top:0;left:0}.award-ornaments .tr{top:0;right:0;transform:rotate(90deg)}.award-ornaments .br{bottom:0;right:0;transform:rotate(180deg)}.award-ornaments .bl{bottom:0;left:0;transform:rotate(270deg)}
+.award-ornaments .medallion{width:100px;height:20px;left:50%;transform:translateX(-50%)}.award-ornaments .top{top:-5px}.award-ornaments .bottom{bottom:-5px;transform:translateX(-50%) rotate(180deg)}.award-ornaments .mask{stroke:#14281f;stroke-width:5}
+.award-certificate .frame-layer{position:absolute;inset:0;pointer-events:none;z-index:-1;transform-origin:center;overflow:visible;opacity:0}
+.award-certificate .frame-layer .award-frame,.award-certificate .frame-layer .award-ornaments{z-index:auto}
+.award-certificate .frame-layer.fx{z-index:2;filter:drop-shadow(0 0 4px var(--light)) drop-shadow(0 0 8px #e5d5a0)}
+.award-certificate .frame-layer.fx *{color:var(--light)!important}.award-certificate .frame-layer.fx rect{stroke:var(--light)!important}.award-certificate .frame-layer.fx .mask{stroke:transparent}
+.award-certificate .sweep-wash{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;overflow:hidden;border-radius:2px}
+#details .award-actions{margin:13px auto 0;width:100%;max-width:none}#details .award-actions [data-honor-team]:empty{display:none}
+#details .kudos-ritual[data-award] .badge-icon{position:relative;display:grid;place-items:center;width:96px;height:96px;flex:none}
+#details .kudos-ritual[data-award] .badge-art{width:62px;height:62px;z-index:1}
+#details .kudos-ritual[data-award] .laurel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:480px){.award-certificate{padding:30px 16px 27px}.award-certificate[data-layout=portrait] .award-cert-body{grid-template-columns:1fr}.award-photo[data-layout=portrait]{max-width:200px;width:100%;margin:auto}.award-ornaments .corner{width:32px;height:32px}#details .kudos-ritual[data-award] .badge-icon{width:78px;height:78px}#details .kudos-ritual[data-award] .badge-art{width:50px;height:50px}}
+/* Remove the legacy honor card border; use only the approved Lab certificate frame. */
+#details.award-modal .clear-ritual{border:0;justify-items:stretch;text-align:center}
+#details.award-modal .award-certificate{width:100%;justify-self:stretch}
+#details.award-modal .award-photo img.portrait-failed{display:none}
+#details.award-modal .award-photo:has(img.portrait-failed){background:transparent url('../assets/crest.svg') center/110px 110px no-repeat}
+#details.award-modal .award-actions [data-honor-team]>.actions>.button{width:100%}
+/* Kudos retains the result heading and close position of the tested Lab. */
+#details.award-modal[data-award-type=kudos] #detail-title{position:static;width:auto;height:auto;padding-right:34px;overflow:visible;clip-path:none;white-space:normal}
+#details.award-modal[data-award-type=kudos] .close{left:auto;right:8px}
+#details.award-modal[data-award-type=kudos] .ritual{padding:12px 4px 6px}
