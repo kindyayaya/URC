@@ -5,7 +5,7 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'kudos'];
-const version='0.2.0-beta.6';
+const version='0.2.0-beta.7';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -19,7 +19,7 @@ export async function loadArchive(){
   const snap=await getDocsFromServer(core.includes(name)?ref:query(ref,where('published','==',true)));
   return [name,snap.docs.map(d=>d.data())];
  }));
- const data={schemaVersion:1,siteVersion:version,jobGroups:m.jobGroups,memories:[],...Object.fromEntries(entries)};
+ const data={schemaVersion:1,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...Object.fromEntries(entries)};
  // A corrupted core dataset must not silently turn into an empty site.
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
  return data;
@@ -101,5 +101,5 @@ export async function capsuleCall(name,data,asAdmin=false){
  const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
  await ctx.auth.authStateReady();
  if(asAdmin&&!await adminAllowed())throw Error('管理者未授權');
- return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:90000})(data)).data;
+ return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:name==='urcBackup'?310000:90000})(data)).data;
 }
