@@ -27,6 +27,12 @@ export function nextSession(db,r){return Math.max(0,...db.sessions.filter(s=>s.r
 // Keep public participant and guest arrays intact; optional order stores their interleaving.
 export function orderedSessionParticipants(s){const p=s?.participants||[],g=s?.guestParticipants||[],keys=[...p.map((_,i)=>'p'+i),...g.map((_,i)=>'g'+i)];const map=new Map([...p.map((x,i)=>['p'+i,x]),...g.map((x,i)=>['g'+i,x])]);const order=[...new Set([...(Array.isArray(s?.participantOrder)?s.participantOrder:[]),...keys])];return order.filter(k=>map.has(k)).map(k=>map.get(k));}
 export function previousParticipants(db,r){return [...db.sessions].filter(s=>s.raidId===r).sort((a,b)=>b.sessionNumber-a.sessionNumber)[0]?.participants??null;}
+// Use actual saved participation, strictly earlier than the edited session.
+export function previousPlayerParticipation(db,rid,pid,before){
+ const history=db.sessions.filter(s=>s.raidId===rid&&s.sessionNumber<Number(before)).sort((a,b)=>b.sessionNumber-a.sessionNumber);
+ for(const s of history){const p=(s.participants||[]).find(x=>x.playerId===pid&&x.job&&x.role);if(p)return {job:p.job,role:p.role};}
+ return null;
+}
 // Defaults are suggestions only. Saved firstClear snapshots are independent.
 export function clearProfileDefaults(db,p,clearDate){
  const history=db.collections.filter(c=>c.playerId===p.playerId&&c.firstClear&&(!clearDate||c.firstClear.clearDate<=clearDate)).map(c=>c.firstClear).sort((a,b)=>String(b.clearDate).localeCompare(String(a.clearDate)));

@@ -219,3 +219,6 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 
 /* Beta.5: align the byline and all actions; wrap at narrow widths. */
 .memory-header{align-items:center;flex-wrap:wrap}.memory-byline{flex:1 1 230px}.memory-controls{align-items:center;flex-wrap:wrap;margin-left:auto}.memory-controls .button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;box-sizing:border-box;line-height:1.25}
+
+/* Beta.6: keep the new-memory action above the list. */
+.capsule-list-heading{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 12px;margin:12px 0}.capsule-list-heading h3{margin:0}.capsule-list-heading .button{flex:none}
