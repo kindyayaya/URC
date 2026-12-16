@@ -216,3 +216,6 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 
 #details.award-modal::backdrop,#details:has(.claim-panel,#claim-form)::backdrop{background:rgba(0,0,0,.58)}.ritual-lock #details::backdrop{background:transparent!important}
 .earned-certificate .portrait{position:static;z-index:auto}.earned-certificate .certificate-info{z-index:1}.earned-certificate .portrait-menu{top:12px;right:12px}
+
+/* Beta.5: align the byline and all actions; wrap at narrow widths. */
+.memory-header{align-items:center;flex-wrap:wrap}.memory-byline{flex:1 1 230px}.memory-controls{align-items:center;flex-wrap:wrap;margin-left:auto}.memory-controls .button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;box-sizing:border-box;line-height:1.25}
