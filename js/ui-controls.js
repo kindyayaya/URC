@@ -13,7 +13,7 @@
     const hasDraft = dialog.urcDirty?.() || [...dialog.querySelectorAll('form')].some(f => dirty.has(f));
     if (hasDraft && !window.confirm('尚有未儲存或未送出的內容，確定關閉？')) return;
     for (const form of dialog.querySelectorAll('form')) dirty.delete(form);
-    dialog.close();
+    if(dialog.urcClose)dialog.urcClose();else dialog.close();
   }
   function outside(e, dialog) {
     const r = dialog.getBoundingClientRect();

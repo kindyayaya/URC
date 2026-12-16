@@ -32,6 +32,8 @@ export function clearProfileDefaults(db,p,clearDate){
  const server=String(p.server??'').trim()||history.find(f=>String(f.server??'').trim())?.server||'';
  return {characterName:name,server};
 }
+// Resolve the typed player against the roster for this raid only.
+export function resolveSessionPlayer(db,rid,value){const name=text(value,100);if(!name)return null;const matches=db.players.filter(p=>[p.playerId,p.displayName,...(p.aliases||[])].some(v=>norm(v)===norm(name)));need(matches.length<=1,'玩家名稱對應多個帳號，請輸入永久代號');const p=matches[0],m=p&&lookup(db,'raidMembers',memberKey(rid,p.playerId));if(m&&(m.collectionEligible||m.status==='companion'))return {playerId:p.playerId,kind:m.collectionEligible?'固定團員':'協力夥伴'};return {name,kind:'其他'};}
 export function plan(db,action,f){
  let out=[];const put=(n,k,data)=>out.push(change(db,n,k,data));
  switch(action){
@@ -60,10 +62,10 @@ export function plan(db,action,f){
  case 'session':{
   const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');const n=num(f.sessionNumber,1,999999),old=session(db,r.raidId,n),k=old?.sessionId||sid(r.raidId,n);need(old||n===nextSession(db,r.raidId),'新增場次須依序編號');const d=date(f.date);need(!d||d>=r.startDate,'出團日期不得早於攻略開始');
   const neighbors=db.sessions.filter(s=>s.raidId===r.raidId&&s.date&&s.sessionNumber!==n);need(!d||!neighbors.some(s=>s.sessionNumber<n?s.date>d:s.date<d),'出團日期與前後場次順序不符');
-  const participants=f.unknown?null:f.participants||[];if(participants!==null){need(participants.length<=32,'最多32筆參與配置');need(new Set(participants.map(x=>`${x.playerId}|${x.job}|${x.role}`)).size===participants.length,'出團玩家、職業及職位完全重複');for(let x of participants){player(db,x.playerId);roleJob(db,x.job,x.role);}}
+  const participants=f.unknown?null:[],guests=[];if(participants!==null){const rows=f.participants||[];need(rows.length<=32,'最多32筆參與配置');for(const x of rows){const who=resolveSessionPlayer(db,r.raidId,x.playerId);need(who,'請輸入玩家名稱');roleJob(db,x.job,x.role);if(who.playerId)participants.push({playerId:who.playerId,job:x.job,role:x.role});else guests.push({name:who.name,job:x.job,role:x.role});}const keys=[...participants.map(x=>`${x.playerId}|${x.job}|${x.role}`),...guests.map(x=>`${norm(x.name)}|${x.job}|${x.role}`)];need(new Set(keys).size===keys.length,'出團玩家、職業及職位完全重複');}
   const refs=db.collections.filter(c=>c.raidId===r.raidId).flatMap(c=>[c.firstClear,...(c.jobClears||[])].filter(j=>j.clearSession===n).map(j=>({playerId:c.playerId,...j})));if(r.firstClearSession===n)need(d===r.firstClearDate,'不可變更已知初通關場次日期');if(r.teamClearSession===n)need(d===r.teamClearDate,'不可變更團隊通關場次日期');for(let j of refs){need(d===j.clearDate,'不可變更已引用的通關日期');need(participants===null||participants.some(x=>x.playerId===j.playerId&&x.role===j.role&&x.job===j.job),'參與配置與既有通關紀錄不符');}
   if(old?.clearConfirmed){need(d===old.date&&Array.isArray(participants)&&old.clearParticipants.every(j=>participants.some(x=>x.playerId===j.playerId&&x.job===j.job&&x.role===j.role)),'已確認通關配置，不能修改日期或移除該配置');}
-  put('sessions',k,{sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress:text(f.progress,1000)||null,strategy:text(f.strategy,1000)||null,isMilestone:!!f.isMilestone,participants,duration:f.duration===''||f.duration==null?null:num(f.duration,1,1440),videoLinks:lines(f.videoLinks).map(link).filter(Boolean)});break;
+  put('sessions',k,{sessionId:k,raidId:r.raidId,sessionNumber:n,date:d,progress:text(f.progress,1000)||null,strategy:text(f.strategy,1000)||null,isMilestone:!!f.isMilestone,participants,guestParticipants:participants===null?(old?.guestParticipants||[]):guests,duration:f.duration===''||f.duration==null?null:num(f.duration,1,1440),videoLinks:lines(f.videoLinks).map(link).filter(Boolean)});if(guests.length){const thanks=(r.specialThanks||[]).map(t=>typeof t==='string'?{name:t,sessionIds:[]}:{...t,sessionIds:[...(t.sessionIds||[])]});for(const g of guests){let t=thanks.find(x=>norm(x.name)===norm(g.name));if(!t){t={name:g.name,sessionIds:[]};thanks.push(t);}if(!t.sessionIds.includes(k))t.sessionIds.push(k);}need(thanks.length<=500,'致謝最多500人');put('raids',r.raidId,{specialThanks:thanks});}break;
  }
  case 'confirmClearLineup':{
   const r=raid(db,f.raidId),s=need(session(db,r.raidId,f.clearSession),'找不到場次');need(r.status!=='locked'&&r.rosterConfirmed&&s.date&&Array.isArray(s.participants),'請先確認正式名單、日期及出席配置');need(f.confirm===true,'請確認實際通關配置');
