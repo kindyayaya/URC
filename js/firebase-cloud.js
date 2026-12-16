@@ -1,11 +1,11 @@
 // Version pinned to Firebase's documented CDN distribution.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 const all=[...core,'kudos'];
-const version='0.1.0-beta.2.2';
+const version='0.1.0-beta.2.3';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -24,15 +24,24 @@ export async function loadArchive(){
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
  return data;
 }
-export async function ensureAnonymous(remember=true){
+export async function adventurerLogin(playerId,password,remember=true){
  main??=make('urc-collector');await main.auth.authStateReady();
  await setPersistence(main.auth,remember?browserLocalPersistence:browserSessionPersistence);
- if(main.auth.currentUser&&!main.auth.currentUser.isAnonymous)await signOut(main.auth);
- const user=main.auth.currentUser||(await signInAnonymously(main.auth)).user;
- return user.uid;
+ const result=await capsuleCall('urcAccount',{action:'login',playerId,password});
+ const user=(await signInWithCustomToken(main.auth,result.token)).user;
+ await capsuleCall('urcAccount',{action:'session',playerId});return {uid:user.uid,playerId};
 }
-// Exit clears the selected player in app.js. Keep anonymous technical UID to preserve
-// continuity; it is not a player identity and has no direct write permissions.
+export async function adventurerSession(){
+ main??=make('urc-collector');await main.auth.authStateReady();const u=main.auth.currentUser;if(!u)return null;
+ const claims=(await u.getIdTokenResult()).claims;const playerId=claims.urcPlayer;
+ if(u.isAnonymous||!playerId){await signOut(main.auth);return null;}
+ try{await capsuleCall('urcAccount',{action:'session',playerId});return {uid:u.uid,playerId};}catch(e){await signOut(main.auth);throw e;}
+}
+export async function adventurerLogout(){if(main)await signOut(main.auth);}
+export async function adventurerChange(playerId,password,newPassword){
+ const result=await capsuleCall('urcAccount',{action:'change',playerId,password,newPassword});
+ await signInWithCustomToken(main.auth,result.token);return true;
+}
 export async function adminLogin(){
  admin??=make('urc-admin');await admin.auth.authStateReady();
  await setPersistence(admin.auth,browserLocalPersistence);

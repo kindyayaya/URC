@@ -78,3 +78,5 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .certificate-result>.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .certificate-result>.actions>.button{font-size:.85rem;padding:8px 10px;min-height:40px;white-space:nowrap}
 @media(min-width:651px){.certificate[data-orientation=landscape] .certificate-result>.actions{justify-content:center}}
+
+.honor-replay-icon{position:absolute;top:8px;right:47px;border:0;background:transparent;color:var(--muted);font-size:1.55rem;line-height:1.4;padding:0 5px;cursor:pointer}.honor-replay-icon:hover{color:var(--gold)}#password-fields[hidden],#change-password[hidden],#logout[hidden]{display:none!important}
