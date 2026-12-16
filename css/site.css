@@ -184,3 +184,17 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 #details.award-modal[data-award-type=kudos] #detail-title{position:static;width:auto;height:auto;padding-right:34px;overflow:visible;clip-path:none;white-space:normal}
 #details.award-modal[data-award-type=kudos] .close{left:auto;right:8px}
 #details.award-modal[data-award-type=kudos] .ritual{padding:12px 4px 6px}
+/* V0.2.0-beta.2: UI only; capsule payloads and authorization are unchanged. */
+#login-fields[hidden],#login-submit[hidden],#access-hint[hidden]{display:none!important}
+#details.award-modal .award-photo[data-layout=landscape]{justify-self:center;width:min(100%,calc(245px * (var(--photo-ratio,16/9))));max-width:100%;margin-inline:auto}
+#details.award-modal .team-ritual{padding-top:17px}
+#details.award-modal .award-team-title{font-size:15px;line-height:1.4;letter-spacing:.16em}
+.capsule-session-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end;gap:12px;min-width:0}
+.capsule-session-videos{min-width:0;display:grid;gap:5px}.capsule-session-videos p{margin:0}.capsule-session-videos .button{width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.memory-links{display:flex;flex-wrap:wrap;gap:6px 9px;margin:.6rem 0}.memory-links p{margin:0;min-width:0}.memory-links a{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.memory-gallery{min-width:0;max-width:100%;margin:.65rem 0}.gallery-nav{display:flex;gap:6px;align-items:center;margin-bottom:6px}.gallery-nav span{margin-right:auto}.gallery-nav button{padding:3px 12px;font-size:1.15rem;line-height:1.3}
+.gallery-track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;align-items:stretch;padding-bottom:6px;max-width:100%;scrollbar-width:thin}
+.gallery-item.capsule-photo{flex:0 0 auto;min-width:0;margin:0;scroll-snap-align:start;max-width:100%}.multiple .gallery-item{width:min(76%,460px)}.single .gallery-item{width:min(100%,620px)}
+.gallery-photo{padding:0;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:100px;border:1px solid var(--gold-dim);border-radius:8px;background:var(--panel2);color:var(--muted);overflow:hidden;cursor:zoom-in}.multiple .gallery-photo{height:clamp(155px,32vw,260px)}.single .gallery-photo:not([data-photo-state=ready]):not([data-gallery-local]){aspect-ratio:16/9}.gallery-photo img{display:block;width:100%;height:100%;max-height:520px;object-fit:contain;border-radius:7px;margin:0}.single .gallery-photo img{height:auto;width:auto;max-width:100%}.photo-status{padding:10px;font-size:.85rem}.gallery-photo[data-photo-state=failed]{cursor:pointer}
+.gallery-lightbox{width:min(96vw,1100px);max-width:96vw;padding:42px 12px 12px;background:var(--panel2)}.gallery-lightbox img{display:block;max-width:100%;max-height:78vh;object-fit:contain;margin:auto}.gallery-lightbox .close{right:6px;top:6px}
+@media(max-width:480px){.capsule-session-row{gap:8px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.capsule-session-videos .button{font-size:.78rem;padding:8px 5px}.gallery-nav button{padding:3px 10px}#details.award-modal .award-team-title{font-size:14px}}
