@@ -1,4 +1,4 @@
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=b24';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=b25';
 import {jobName} from './job-names.js';
 import {planImport,plan,ROLES,nextSession,previousParticipants,memberKey,clearProfileDefaults} from './admin-model.js';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +77,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=b24');
+ cloud=await import('./firebase-cloud.js?v=b25');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}
@@ -91,4 +91,4 @@ finally{lock(false)}
 
 $('#module').addEventListener('click',async e=>{const t=e.target.closest('[data-admin-photo]');if(!t||busy||!authorized)return;t.disabled=true;try{const d=await cloud.capsuleCall('urcCapsuleImage',{admin:true,memoryId:t.dataset.adminPhoto,index:Number(t.dataset.index)},true);if(!authorized)return;const img=document.createElement('img');img.src='data:image/webp;base64,'+d.base64;img.alt='回憶照片';img.style.maxWidth='100%';t.replaceWith(img);}catch(err){msg('照片讀取失敗：'+err.message,true);t.disabled=false;}});
 
-$('#module').addEventListener('click',e=>{const b=e.target.closest('[data-portrait-edit]');if(!b||busy||!authorized)return;const t=JSON.parse(b.dataset.portraitEdit);openPortraitEditor({target:t,admin:true,call:d=>cloud.capsuleCall('urcPortrait',d,true),currentSrc:b.parentElement.querySelector('img')?.getAttribute('src')||'',onSaved:async()=>{await reload();msg('肖像已更新，歷史通關資料未修改。');}});});
+$('#module').addEventListener('click',e=>{const b=e.target.closest('[data-portrait-edit]');if(!b||busy||!authorized)return;const t=JSON.parse(b.dataset.portraitEdit);openPortraitEditor({target:t,player:db.players.find(p=>p.playerId===t.playerId),collections:db.collections,admin:true,call:d=>cloud.capsuleCall('urcPortrait',d,true),currentSrc:b.parentElement.querySelector('img')?.getAttribute('src')||'',onSaved:async()=>{await reload();msg('肖像已更新，歷史通關資料未修改。');}});});
