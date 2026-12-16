@@ -61,3 +61,12 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 @keyframes ritual-core-rise{from{opacity:0}to{opacity:1}}@keyframes ritual-ring-rise{from{opacity:0}to{opacity:1}}@keyframes ritual-companions-on{from{opacity:0}to{opacity:1}}@keyframes ritual-reveal{from{opacity:0;visibility:hidden;transform:translateY(5px)}to{opacity:1;visibility:visible;transform:none}}@keyframes clear-sigil-rise{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}@keyframes clear-draw{from{stroke-dashoffset:350;opacity:.1}to{stroke-dashoffset:0;opacity:1}}@keyframes kudos-arrive{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}@keyframes kudos-received{0%{filter:drop-shadow(0 0 7px #e5d5a0)}100%{filter:none}}
 .ritual-skipped,.ritual-skipped *{animation:none!important}.ritual-skipped .ritual-result,.ritual-skipped .clear-sigil,.ritual-skipped .clear-core,.ritual-skipped .clear-lines,.ritual-skipped .kudos-ritual-art{opacity:1;visibility:visible;transform:none}.ritual-skipped .ritual-ring,.ritual-skipped .ritual-core,.ritual-skipped .ritual-companions{opacity:1}.ritual-skipped .clear-lines{stroke-dashoffset:0}
 @media(prefers-reduced-motion:reduce){.ritual,.ritual *,.new-kudos .badge-icon{animation:none!important;transition:none!important}.ritual .ritual-result{visibility:visible}.ritual .ritual-skip{display:none}}
+
+/* Beta.1.4h1: persistent line-art underneath three independent light layers. */
+.team-ritual .ritual-base-ring,.team-ritual .ritual-base-core,.team-ritual .ritual-base-companions{opacity:1;stroke:#918b70;fill:none;filter:none}
+.team-ritual .ritual-base-ring path[fill]{fill:#918b70}
+.team-ritual .ritual-core,.team-ritual .ritual-companions{fill:#fff3c8;stroke:#fff3c8;filter:drop-shadow(0 0 1.6px #f0d88e);opacity:1}
+.team-ritual .ritual-core{animation:ritual-core-rise 1.5s ease-in-out .4s both}
+.team-ritual .ritual-ring{animation:ritual-ring-rise 1.5s ease-out 1.9s both;opacity:1}
+.team-ritual .ritual-companions{animation:ritual-seven-on 100ms steps(1,end) 3.3s both;opacity:1}
+@keyframes ritual-seven-on{from{opacity:0}to{opacity:1}}

@@ -1,4 +1,4 @@
-import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=b14';
+import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=b14h1';
 import {jobName} from './job-names.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -40,7 +40,7 @@ const homeLink=()=>`<a href="${url(null,null,true)}">紀念館首頁</a>`;
 const badgePaths={"盾": "<path d=\"M12 3 20 6v6c0 4-4 7-8 9-4-2-8-5-8-9V6z M8 12l3 3 5-6\"/>", "✦": "<path d=\"M12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5Z M20 2v4m-2-2h4\"/>", "羅盤": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m16 7-2 7-6 3 2-7z M12 1v2m0 18v2\"/>", "炎": "<path d=\"M12 2c3 5 7 8 7 13a7 7 0 0 1-14 0c0-3 1-6 4-8-1 4 1 5 2 5 2-3 2-7 1-10Z M12 13c-4 4-3 7 0 7s4-3 0-7Z\"/>", "音": "<path d=\"M9 18V5l11-3v13 M9 8l11-3\"/><ellipse cx=\"6\" cy=\"18\" rx=\"3\" ry=\"2.5\"/><ellipse cx=\"17\" cy=\"15\" rx=\"3\" ry=\"2.5\"/>", "翼": "<path d=\"M4 20 19 5 M6 18C1 9 9 3 21 3c0 11-5 17-15 15Z M10 14 8 8 M14 10l5 1\"/>", "◇": "<path d=\"M12 2 21 12 12 22 3 12Z M12 2v20 M3 12h18\"/>", "三運": "<ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"10\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"10\" transform=\"rotate(60 12 12)\"/><ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"10\" transform=\"rotate(120 12 12)\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>", "心": "<path d=\"M12 21 4 13C-2 7 6 1 12 8c6-7 14-1 8 5Z\"/>", "月": "<path d=\"M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z\"/>", "冠": "<path d=\"m3 6 5 5 4-7 4 7 5-5-2 13H5Z M5 16h14\"/>", "劍": "<path d=\"M3 3h4l14 14-4 4L3 7z M3 17l4 4 5-5 M15 9l6-6h-4l-5 5 M2 14l8 8 M14 22l8-8\"/>", "日": "<circle cx=\"12\" cy=\"12\" r=\"5\"/><path d=\"M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2\"/>", "書": "<path d=\"M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-3-1-6-1-10 2Zm0 0v15\"/>", "茶": "<path d=\"M3 8h14v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z M17 9h2a3 3 0 0 1 0 6h-2 M7 2v3m5-3v3 M2 22h19\"/>", "貓": "<path d=\"M3 11V3l6 5h6l6-5v8c0 7-4 10-9 10S3 18 3 11Z M8 13h.1m7.9 0h.1 M10 16l2 2 2-2\"/>", "幸": "<path d=\"M12 11C3 8 5 1 10 4l2 3 2-3c5-3 7 4-2 7 9-3 13 4 7 6-3 1-5-3-7-6-2 3-4 7-7 6-6-2-2-9 7-6Z M12 11v11\"/>", "∞": "<path d=\"M12 12c-3-4-5-6-8-4-5 3-1 10 4 7l8-6c5-3 9 4 4 7-3 2-5 0-8-4Z\"/>", "並肩": "<path d=\"M12 3 14 10 21 12 14 14 12 21 10 14 3 12 10 10Z\"/>"};
 const badgeColors={"盾": "#C6A66B", "✦": "#E5D5A0", "羅盤": "#8EBCC9", "炎": "#D99B74", "音": "#91BBA5", "翼": "#B8A6CE"};
 const customIconNames={"✦": "星光", "盾": "盾牌", "炎": "火焰", "心": "愛心", "月": "月亮", "冠": "王冠", "翼": "羽翼", "◇": "水晶", "劍": "雙劍", "日": "太陽", "書": "書本", "音": "音符", "茶": "咖啡", "貓": "貓咪", "幸": "幸運草", "∞": "無限符號"};
-function badgeArt(icon,scope='universal'){if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=b14" alt="">';const token=icon==='星'?'✦':icon,shape=Object.hasOwn(badgePaths,token)?badgePaths[token]:null;if(!shape)return `<span class="legacy-glyph">${esc(icon||'◇')}</span>`;const c=scope==='raid'?'#8EBCC9':scope==='custom'?'#BEA5CE':scope==='team'?'#E5D5A0':(badgeColors[token]||'#C6A66B');const frame=scope==='raid'?'<path d="M40 3 77 40 40 77 3 40Z"/>':scope==='custom'?'<path d="M40 3 66 14 77 40 66 66 40 77 14 66 3 40 14 14Z"/>':scope==='team'?'<circle cx="40" cy="40" r="36"/><circle cx="40" cy="40" r="29" stroke-dasharray="2 4"/>'+Array.from({length:8},(_,i)=>`<path d="M40 6v8" transform="rotate(${i*45} 40 40)"/>`).join(''):'<path d="M40 4 68 20 73 51 51 74H29L7 51 12 20Z"/>';return `<svg class="badge-art" viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="${c}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${frame}<circle cx="40" cy="40" r="25" opacity=".25"/><g transform="translate(19 19) scale(1.75)" stroke-width="1.1">${shape}</g></svg>`;}
+function badgeArt(icon,scope='universal'){if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=b14h1" alt="">';const token=icon==='星'?'✦':icon,shape=Object.hasOwn(badgePaths,token)?badgePaths[token]:null;if(!shape)return `<span class="legacy-glyph">${esc(icon||'◇')}</span>`;const c=scope==='raid'?'#8EBCC9':scope==='custom'?'#BEA5CE':scope==='team'?'#E5D5A0':(badgeColors[token]||'#C6A66B');const frame=scope==='raid'?'<path d="M40 3 77 40 40 77 3 40Z"/>':scope==='custom'?'<path d="M40 3 66 14 77 40 66 66 40 77 14 66 3 40 14 14Z"/>':scope==='team'?'<circle cx="40" cy="40" r="36"/><circle cx="40" cy="40" r="29" stroke-dasharray="2 4"/>'+Array.from({length:8},(_,i)=>`<path d="M40 6v8" transform="rotate(${i*45} 40 40)"/>`).join(''):'<path d="M40 4 68 20 73 51 51 74H29L7 51 12 20Z"/>';return `<svg class="badge-art" viewBox="0 0 80 80" aria-hidden="true" fill="none" stroke="${c}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${frame}<circle cx="40" cy="40" r="25" opacity=".25"/><g transform="translate(19 19) scale(1.75)" stroke-width="1.1">${shape}</g></svg>`;}
 
 // Ceremonies are presentation only: no extra Firestore mutations or unlock conditions.
 const ritualSeen=new Set();
@@ -52,7 +52,7 @@ function teamRitualButton(r){return teamReady(r)?`<button type="button" class="b
 const teamRitualArt=`<svg class="ritual-sigil" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" stroke="#E5D5A0" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
 <title>並肩至終 — Together Until the End</title>
 <desc>中央一個玩家圓圈，外圍七個等距圓圈象徵共同作戰的七位夥伴。</desc>
-<g class="ritual-ring"><circle cx="48" cy="48" r="44" opacity=".85"/><circle cx="48" cy="48" r="41.5" opacity=".65" stroke-width=".8"/>
+<g class="ritual-base-ring"><circle cx="48" cy="48" r="44" opacity=".85"/><circle cx="48" cy="48" r="41.5" opacity=".65" stroke-width=".8"/>
 <path d="M 48.000 9.000 L 46.240 4.035 L 48.000 0.500 L 49.760 4.035 Z" fill="#E5D5A0" stroke="none"/>
 <path d="M 75.577 20.423 L 77.844 15.668 L 81.588 14.412 L 80.332 18.156 Z" fill="#E5D5A0" stroke="none"/>
 <path d="M 87.000 48.000 L 91.965 46.240 L 95.500 48.000 L 91.965 49.760 Z" fill="#E5D5A0" stroke="none"/>
@@ -61,50 +61,95 @@ const teamRitualArt=`<svg class="ritual-sigil" aria-hidden="true" xmlns="http://
 <path d="M 20.423 75.577 L 18.156 80.332 L 14.412 81.588 L 15.668 77.844 Z" fill="#E5D5A0" stroke="none"/>
 <path d="M 9.000 48.000 L 4.035 49.760 L 0.500 48.000 L 4.035 46.240 Z" fill="#E5D5A0" stroke="none"/>
 <path d="M 20.423 20.423 L 15.668 18.156 L 14.412 14.412 L 18.156 15.668 Z" fill="#E5D5A0" stroke="none"/>
-<path d="M 48.000 30.500 L 48.000 24.700" stroke-width=".9"/>
-<path d="M 54.647 29.137 L 59.300 15.933" stroke-width=".75" opacity=".85"/>
-<path d="M 56.461 30.431 L 64.488 13.763" stroke-width=".75" opacity=".85"/>
-<path d="M 58.603 31.042 L 66.026 19.172" stroke-width=".75" opacity=".85"/>
-<path d="M 61.682 37.089 L 66.217 33.473" stroke-width=".9"/>
-<path d="M 66.892 41.436 L 80.117 36.841" stroke-width=".75" opacity=".85"/>
-<path d="M 67.011 43.661 L 85.047 39.544" stroke-width=".75" opacity=".85"/>
-<path d="M 67.869 45.717 L 81.778 44.119" stroke-width=".75" opacity=".85"/>
-<path d="M 65.061 51.894 L 70.716 53.185" stroke-width=".9"/>
-<path d="M 64.911 58.678 L 76.749 66.152" stroke-width=".75" opacity=".85"/>
-<path d="M 63.246 60.158 L 77.710 71.693" stroke-width=".75" opacity=".85"/>
-<path d="M 62.173 62.111 L 72.094 71.989" stroke-width=".75" opacity=".85"/>
-<path d="M 55.593 63.767 L 58.109 68.993" stroke-width=".9"/>
-<path d="M 50.196 67.879 L 51.732 81.795" stroke-width=".75" opacity=".85"/>
-<path d="M 48.000 67.500 L 48.000 86.000" stroke-width=".75" opacity=".85"/>
-<path d="M 45.804 67.879 L 44.268 81.795" stroke-width=".75" opacity=".85"/>
-<path d="M 40.407 63.767 L 37.891 68.993" stroke-width=".9"/>
-<path d="M 33.827 62.111 L 23.906 71.989" stroke-width=".75" opacity=".85"/>
-<path d="M 32.754 60.158 L 18.290 71.693" stroke-width=".75" opacity=".85"/>
-<path d="M 31.089 58.678 L 19.251 66.152" stroke-width=".75" opacity=".85"/>
-<path d="M 30.939 51.894 L 25.284 53.185" stroke-width=".9"/>
-<path d="M 28.131 45.717 L 14.222 44.119" stroke-width=".75" opacity=".85"/>
-<path d="M 28.989 43.661 L 10.953 39.544" stroke-width=".75" opacity=".85"/>
-<path d="M 29.108 41.436 L 15.883 36.841" stroke-width=".75" opacity=".85"/>
-<path d="M 34.318 37.089 L 29.783 33.473" stroke-width=".9"/>
-<path d="M 37.397 31.042 L 29.974 19.172" stroke-width=".75" opacity=".85"/>
-<path d="M 39.539 30.431 L 31.512 13.763" stroke-width=".75" opacity=".85"/>
-<path d="M 41.353 29.137 L 36.700 15.933" stroke-width=".75" opacity=".85"/>
+<path d="M 48.000 38.500 L 48.000 27.500" stroke-width=".9"/>
+<path d="M 52.321 35.739 L 59.300 15.933" stroke-width=".75" opacity=".85"/>
+<path d="M 53.640 36.287 L 64.488 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 54.892 36.977 L 66.026 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 55.427 42.077 L 64.028 35.218" stroke-width=".9"/>
+<path d="M 60.280 43.733 L 80.117 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 60.674 45.107 L 85.047 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 60.915 46.516 L 81.778 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 57.262 50.114 L 67.986 52.562" stroke-width=".9"/>
+<path d="M 58.992 54.941 L 76.749 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 58.164 56.105 L 77.710 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 57.213 57.172 L 72.094 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 52.122 56.559 L 56.895 66.470" stroke-width=".9"/>
+<path d="M 49.427 60.921 L 51.732 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 48.000 61.000 L 48.000 86.000" stroke-width=".75" opacity=".85"/>
+<path d="M 46.573 60.921 L 44.268 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 43.878 56.559 L 39.105 66.470" stroke-width=".9"/>
+<path d="M 38.787 57.172 L 23.906 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 37.836 56.105 L 18.290 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 37.008 54.941 L 19.251 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 38.738 50.114 L 28.014 52.562" stroke-width=".9"/>
+<path d="M 35.085 46.516 L 14.222 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 35.326 45.107 L 10.953 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 35.720 43.733 L 15.883 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 40.573 42.077 L 31.972 35.218" stroke-width=".9"/>
+<path d="M 41.108 36.977 L 29.974 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 42.360 36.287 L 31.512 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 43.679 35.739 L 36.700 15.933" stroke-width=".75" opacity=".85"/>
 </g>
-<circle class="ritual-core" cx="48" cy="48" r="17.5" stroke-width="1.7"/>
-<g class="ritual-companions" stroke-width="1.25">
-<circle cx="48.000" cy="18.000" r="6.7"/>
-<circle cx="71.455" cy="29.295" r="6.7"/>
-<circle cx="77.248" cy="54.676" r="6.7"/>
-<circle cx="61.017" cy="75.029" r="6.7"/>
-<circle cx="34.983" cy="75.029" r="6.7"/>
-<circle cx="18.752" cy="54.676" r="6.7"/>
-<circle cx="24.545" cy="29.295" r="6.7"/>
+<circle class="ritual-base-core" cx="48" cy="48" r="9.5" stroke-width="1.25"/>
+<g class="ritual-base-companions" stroke-width="1.25">
+<circle cx="48.000" cy="18.000" r="9.5"/>
+<circle cx="71.455" cy="29.295" r="9.5"/>
+<circle cx="77.248" cy="54.676" r="9.5"/>
+<circle cx="61.017" cy="75.029" r="9.5"/>
+<circle cx="34.983" cy="75.029" r="9.5"/>
+<circle cx="18.752" cy="54.676" r="9.5"/>
+<circle cx="24.545" cy="29.295" r="9.5"/>
 </g>
+<g class="ritual-ring" aria-hidden="true"><circle cx="48" cy="48" r="44" opacity=".85"/><circle cx="48" cy="48" r="41.5" opacity=".65" stroke-width=".8"/>
+<path d="M 48.000 9.000 L 46.240 4.035 L 48.000 0.500 L 49.760 4.035 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 75.577 20.423 L 77.844 15.668 L 81.588 14.412 L 80.332 18.156 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 87.000 48.000 L 91.965 46.240 L 95.500 48.000 L 91.965 49.760 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 75.577 75.577 L 80.332 77.844 L 81.588 81.588 L 77.844 80.332 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 48.000 87.000 L 49.760 91.965 L 48.000 95.500 L 46.240 91.965 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 20.423 75.577 L 18.156 80.332 L 14.412 81.588 L 15.668 77.844 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 9.000 48.000 L 4.035 49.760 L 0.500 48.000 L 4.035 46.240 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 20.423 20.423 L 15.668 18.156 L 14.412 14.412 L 18.156 15.668 Z" fill="#E5D5A0" stroke="none"/>
+<path d="M 48.000 38.500 L 48.000 27.500" stroke-width=".9"/>
+<path d="M 52.321 35.739 L 59.300 15.933" stroke-width=".75" opacity=".85"/>
+<path d="M 53.640 36.287 L 64.488 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 54.892 36.977 L 66.026 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 55.427 42.077 L 64.028 35.218" stroke-width=".9"/>
+<path d="M 60.280 43.733 L 80.117 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 60.674 45.107 L 85.047 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 60.915 46.516 L 81.778 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 57.262 50.114 L 67.986 52.562" stroke-width=".9"/>
+<path d="M 58.992 54.941 L 76.749 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 58.164 56.105 L 77.710 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 57.213 57.172 L 72.094 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 52.122 56.559 L 56.895 66.470" stroke-width=".9"/>
+<path d="M 49.427 60.921 L 51.732 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 48.000 61.000 L 48.000 86.000" stroke-width=".75" opacity=".85"/>
+<path d="M 46.573 60.921 L 44.268 81.795" stroke-width=".75" opacity=".85"/>
+<path d="M 43.878 56.559 L 39.105 66.470" stroke-width=".9"/>
+<path d="M 38.787 57.172 L 23.906 71.989" stroke-width=".75" opacity=".85"/>
+<path d="M 37.836 56.105 L 18.290 71.693" stroke-width=".75" opacity=".85"/>
+<path d="M 37.008 54.941 L 19.251 66.152" stroke-width=".75" opacity=".85"/>
+<path d="M 38.738 50.114 L 28.014 52.562" stroke-width=".9"/>
+<path d="M 35.085 46.516 L 14.222 44.119" stroke-width=".75" opacity=".85"/>
+<path d="M 35.326 45.107 L 10.953 39.544" stroke-width=".75" opacity=".85"/>
+<path d="M 35.720 43.733 L 15.883 36.841" stroke-width=".75" opacity=".85"/>
+<path d="M 40.573 42.077 L 31.972 35.218" stroke-width=".9"/>
+<path d="M 41.108 36.977 L 29.974 19.172" stroke-width=".75" opacity=".85"/>
+<path d="M 42.360 36.287 L 31.512 13.763" stroke-width=".75" opacity=".85"/>
+<path d="M 43.679 35.739 L 36.700 15.933" stroke-width=".75" opacity=".85"/></g>
+<g class="ritual-core" aria-hidden="true"><circle cx="48" cy="48" r="9.5" stroke-width="1.25"/></g>
+<g class="ritual-companions" aria-hidden="true" stroke-width="1.25"><circle cx="48.000" cy="18.000" r="9.5"/>
+<circle cx="71.455" cy="29.295" r="9.5"/>
+<circle cx="77.248" cy="54.676" r="9.5"/>
+<circle cx="61.017" cy="75.029" r="9.5"/>
+<circle cx="34.983" cy="75.029" r="9.5"/>
+<circle cx="18.752" cy="54.676" r="9.5"/>
+<circle cx="24.545" cy="29.295" r="9.5"/></g>
 </svg>`;
 const clearRitualArt=`<svg class="clear-sigil" viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke="#E5D5A0" stroke-width="1.1"><circle cx="60" cy="60" r="53" stroke-dasharray="2 5" class="clear-lines"/><path class="clear-lines" d="M60 7 113 60 60 113 7 60Z M60 17 103 60 60 103 17 60Z"/><path class="clear-core" d="M60 22 70 50 98 60 70 70 60 98 50 70 22 60 50 50Z" fill="#E5D5A0"/><path d="M60 47 73 60 60 73 47 60Z" fill="#142821" stroke="#E5D5A0"/></svg>`;
 const skipRitual=`<button type="button" class="button ritual-skip" data-ritual-skip>跳過動畫</button>`;
 function teamRitual(r){if(!teamReady(r))return;markRitualSeen(ritualStoreKey('team',active,r.raidId,r.teamClearDate||''));detail('團隊通關儀式',`<div class="ritual team-ritual"><span class="eyebrow">TEAM ACHIEVEMENT</span>${teamRitualArt}<div class="ritual-result"><h2>並肩至終</h2><p>Together Until the End</p><p>我們終於一起抵達了旅程的終點。</p><p class="small muted">${esc(r.nameZh)} · ${date(r.teamClearDate)}</p><p class="ritual-unsealed">時光膠囊已解封</p><div class="ritual-actions"><a class="button primary" href="${url(null,r.raidId)}#memory-panel" data-open-memories>開啟時光膠囊</a>${ceremonyButton(r)}<a class="button" href="${url(active)}">返回個人收藏館</a></div></div>${skipRitual}</div>`);}
-function maybeTeamRitual(){if(!document.body||!active||$('#details').open||$('#access').open||(!demo&&!cloudEnabled)||(!demo&&!cloudUID))return;const rp=params.get('raid'),pp=params.get('player');if(pp&&playerBy(pp)?.playerId!==active||params.get('view')==='guest')return;const rs=(rp?[raidBy(rp.toUpperCase())]:db.raids).filter(r=>teamReady(r)).sort((a,b)=>String(b.teamClearDate||'').localeCompare(String(a.teamClearDate||'')));const r=rs.find(x=>!hasRitualSeen(ritualStoreKey('team',active,x.raidId,x.teamClearDate||'')));if(r)teamRitual(r);}
+function maybeTeamRitual(){if(!document.body||!active||$('#details').open||$('#access').open||(!demo&&!cloudEnabled)||(!demo&&!cloudUID))return;const rp=params.get('raid'),pp=params.get('player');if(pp&&playerBy(pp)?.playerId!==active||params.get('view')==='guest')return;if(!rp)return;const rs=[raidBy(rp.toUpperCase())].filter(r=>teamReady(r)).sort((a,b)=>String(b.teamClearDate||'').localeCompare(String(a.teamClearDate||'')));const r=rs.find(x=>!hasRitualSeen(ritualStoreKey('team',active,x.raidId,x.teamClearDate||'')));if(r)teamRitual(r);}
 function kudosRitual(r,grants){return `<div class="ritual kudos-ritual"><span class="eyebrow">A GIFT FOR YOUR COMPANION</span><div class="kudos-ritual-art">${grants.slice(0,4).map(g=>{const b=db.badgeDefinitions.find(x=>x.badgeId===g.badgeId);return `<span class="badge-icon">${g.custom?badgeArt(g.custom.icon,'custom'):badgeArt(b?.icon,b?.scope)}</span>`;}).join('')}</div><div class="ritual-result"><p>已發放 ${grants.length} 枚 Kudos。</p><div class="gift-summary">${grants.map(g=>{const b=db.badgeDefinitions.find(x=>x.badgeId===g.badgeId);return `<p><strong>${esc(g.custom?.name||b?.nameZh||'Kudos')}</strong> → ${esc(playerLabel(playerBy(g.receiverId)))}</p>`;}).join('')}</div><p class="small muted">${demo?'示範結果，不會寫入正式資料。':'徽章及留言已公開。'}</p>${ceremonyButton(raidBy(r.raidId)||r)}<button type="button" class="button full" data-close>完成</button></div>${skipRitual}</div>`;}
 // Mark only received, visible badges in the owner's current view; storage is local to this browser.
 function highlightReceived(p,r){if(!document.body||!active||p?.playerId!==active)return;const rows=db.kudos.filter(k=>k.receiverId===active&&k.published!==false&&(!r||k.raidId===r.raidId));for(const el of document.querySelectorAll('#app [data-badge],#app [data-custom-kudos]')){const fresh=rows.filter(k=>el.dataset.customKudos?k.kudosId===el.dataset.customKudos:(k.badgeIds||[]).includes(el.dataset.badge)).filter(k=>!hasRitualSeen(ritualStoreKey('received',active,k.raidId,k.kudosId+'|'+(el.dataset.badge||'custom'))));if(fresh.length){el.classList.add('new-kudos');for(const k of fresh)markRitualSeen(ritualStoreKey('received',active,k.raidId,k.kudosId+'|'+(el.dataset.badge||'custom')));}}}
@@ -116,9 +161,9 @@ function teamHonors(pid,rid){const rs=db.raids.filter(r=>(!rid||r.raidId===rid)&
 function personalKudos(pid,rid){const html=badgeDisplay(pid,rid);return html?section('KUDOS','隊友讚譽',`<div class="panel">${html}</div>`):'';}
 function applyContext(p){const kind=p?(p.playerId===active?'self':'other'):'team';if(document.body)document.body.dataset.context=kind;const labels={team:'團隊收藏',self:'我的收藏',other:'隊友收藏'};const bar=$('#contextbar');if(bar)bar.innerHTML=`<span class="context-dot"></span><strong>${labels[kind]}</strong>${p?' · '+esc(p.displayName):''}${kind==='other'&&playerBy(active)?.memberType==='member'?`<a href="${url(active)}">返回我的收藏 ›</a>`:''}`;const navlinks=$('#nav').querySelectorAll?.('a')||[];navlinks.forEach((a,i)=>{if((kind==='team'&&i===0)||(kind==='self'&&i===1))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 
-function nav(){let me=playerBy(active);$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me&&me.memberType==='member'?`<a class="button" href="${url(me.playerId)}">我的收藏</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'收藏者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'BETA.1.4 ｜ Firestore 已連線 · 匿名驗證失敗，請重新選擇 ID': 'BETA.1.4 ｜ Firestore 正式資料'+(cloudUID?' · 匿名驗證已連線':'')):'BETA.1.4 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.1.0-beta.1.4</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#access').showModal();$('#player-input').focus()})}
+function nav(){let me=playerBy(active);$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me&&me.memberType==='member'?`<a class="button" href="${url(me.playerId)}">我的收藏</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'收藏者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'BETA.1.4 ｜ Firestore 已連線 · 匿名驗證失敗，請重新選擇 ID': 'BETA.1.4 ｜ Firestore 正式資料'+(cloudUID?' · 匿名驗證已連線':'')):'BETA.1.4 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.1.0-beta.1.4h1</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#access').showModal();$('#player-input').focus()})}
 function card(r,p){let c=p&&collection(p.playerId,r.raidId),locked=r.status==='locked',s=c?'cleared':r.status,label=c?'PERSONAL CLEAR':r.status==='cleared'&&p?'TEAM CLEAR':stateEn[r.status];let dest=c?url(p.playerId,r.raidId):url(null,r.raidId);const meta=c?date(c.firstClear.clearDate)+' · '+c.collectionId:r.status==='cleared'?date(r.teamClearDate):r.firstClearDate?'初通關 '+date(r.firstClearDate):r.status==='progressing'?'攻略開始 '+date(r.startDate):'尚未解鎖';let art=imageSrc(r.coverImage);return `<${locked?'div':'a'} class="raid-card ${locked?'locked':''}" ${locked?'aria-disabled="true"':`href="${dest}"`} style="--accent:${accent(r)}"><div class="art">${art?`<img src="${art}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:crest(r)}</div>${status(s,label)}<div class="body"><h3>${esc(r.raidId)}</h3><strong>${esc(r.nameZh)}</strong><div class="english">${esc(r.nameEn)}</div><div class="meta">${esc(meta)}</div></div></${locked?'div':'a'}>`}
-function home(p){let completed=db.raids.filter(r=>r.status==='cleared').length,opened=db.raids.filter(r=>r.status!=='locked').length,cs=p?db.collections.filter(c=>c.playerId===p.playerId):db.collections,latest=[...cs].sort((a,b)=>String(b.firstClear.clearDate).localeCompare(String(a.firstClear.clearDate)))[0];return `<div class="hero ${p?'profile-hero':''}"><div><span class="eyebrow">${p?(p.playerId===active?'MY ULTIMATE COLLECTION':'ADVENTURER ARCHIVE'):'THE ARCHIVE OF OUR JOURNEY'}</span><h1>${p?esc(p.displayName)+' 的收藏館':'Ultimate Raid Collection'}</h1><p class="tagline">Every Clear Has a Story.</p><p class="muted">${p?'收藏每一次通關當下的自己。':'收藏的不只是通關的榮耀，更是我們一起走過的旅程。'}</p>${p?`<p class="small muted">個人收藏 ${cs.length} / ${db.raids.length}</p>`:''}</div>${p?profilePhoto(p,latest):`<img class="hero-art" src="assets/crest.svg" alt="URC 品牌徽記">`}</div>${stats(p?[[cs.length,'個人已解鎖收藏'],[cs.reduce((s,c)=>s+new Set((c.jobClears||[]).map(j=>j.job)).size,0),'職業收藏']]:[[completed,'團隊已通關'],[opened-completed,'攻略中副本'],[db.sessions.length,'已登錄出團次數']])}${section('THE COLLECTION','絕本收藏',`<div class="cards">${[...db.raids].sort(sortRaids).map(r=>card(r,p)).join('')}</div>`,`<span class="small muted">${db.raids.length} 件收藏</span>`)}${p&&p.playerId===active?claimPanel():''}${ceremonyHome(p)}${p?teamHonors(p.playerId)+personalKudos(p.playerId):''}`}
+function home(p){let completed=db.raids.filter(r=>r.status==='cleared').length,opened=db.raids.filter(r=>r.status!=='locked').length,cs=p?db.collections.filter(c=>c.playerId===p.playerId):db.collections,latest=[...cs].sort((a,b)=>String(b.firstClear.clearDate).localeCompare(String(a.firstClear.clearDate)))[0];return `<div class="hero ${p?'profile-hero':''}"><div><span class="eyebrow">${p?(p.playerId===active?'MY ULTIMATE COLLECTION':'ADVENTURER ARCHIVE'):'THE ARCHIVE OF OUR JOURNEY'}</span><h1>${p?esc(p.displayName)+' 的收藏館':'Ultimate Raid Collection'}</h1><p class="tagline">Every Clear Has a Story.</p><p class="muted">${p?'收藏每一次通關當下的自己。':'收藏的不只是通關的榮耀，更是我們一起走過的旅程。'}</p>${p?`<p class="small muted">個人收藏 ${cs.length} / ${db.raids.length}</p>`:''}</div>${p?profilePhoto(p,latest):`<img class="hero-art" src="assets/crest.svg" alt="URC 品牌徽記">`}</div>${stats(p?[[cs.length,'個人已解鎖收藏'],[cs.reduce((s,c)=>s+new Set((c.jobClears||[]).map(j=>j.job)).size,0),'職業收藏']]:[[completed,'團隊已通關'],[opened-completed,'攻略中副本'],[db.sessions.length,'已登錄出團次數']])}${section('THE COLLECTION','絕本收藏',`<div class="cards">${[...db.raids].sort(sortRaids).map(r=>card(r,p)).join('')}</div>`,`<span class="small muted">${db.raids.length} 件收藏</span>`)}${p&&p.playerId===active?claimPanel():''}${p?personalKudos(p.playerId):''}`}
 function rosterHtml(r){let members=roster(r.raidId);if(!r.rosterConfirmed&&!members.length)return `<div class="notice">正式收藏名單待提供。已知原始隊伍為 ${r.reportedPartySize??'—'} 人，但不將路人或未確認團員列入收藏名單。</div>${empty('尚未建立個人收藏資料。')}`;return `<div class="member-grid">${members.map(m=>{let p=playerBy(m.playerId),c=collection(m.playerId,r.raidId);return `<a class="member" href="${url(m.playerId,c?r.raidId:null)}" aria-label="${esc(playerLabel(p)+(c?'的通關紀念頁':'的收藏館，尚未通關'))}">${avatar(p,c)}<div><strong>${esc(playerLabel(p))}</strong><p class="meta">${c?esc(jobName(c.firstClear.job)+' · '+c.firstClear.role):'尚未解鎖'}</p><span class="small muted">${c?date(c.firstClear.clearDate):''}</span></div></a>`}).join('')}</div>`}
 function timeline(r){let arr=sessions(r.raidId).filter(s=>!milestonesOnly||s.isMilestone);let prev=false;return `<div class="tabs" role="group" aria-label="出團顯示方式"><button class="tab ${milestonesOnly?'active':''}" data-timeline="milestone" aria-pressed="${milestonesOnly}">重要里程碑</button><button class="tab ${!milestonesOnly?'active':''}" data-timeline="all" aria-pressed="${!milestonesOnly}">完整出團紀錄</button></div><ol class="timeline">${arr.map(s=>{let after=r.firstClearSession&&s.sessionNumber>r.firstClearSession;let title=(!prev&&after)?'<div class="chapter">CHAPTER II｜共同完成收藏／後續紀錄</div>':'';prev=prev||after;let count=memoryCount(r.raidId,s.sessionId);return `<li class="${s.isMilestone?'milestone':''}">${title}<button class="session-button" data-session="${esc(s.sessionId)}"><div class="session-line"><strong>第 ${s.sessionNumber} 次出團${s.progress?'｜'+esc(s.progress):''}</strong><span>${date(s.date)}</span></div><span class="meta">${count} 則回憶${sessionVideos(s).length?` · ${sessionVideos(s).length} 部錄影`:""} · 查看當日紀錄 ›</span></button></li>`}).join('')||empty('尚無出團紀錄')}</ol>`}
 function attendanceLabel(m){if(!m.sessionId)return '';const s=db.sessions.find(s=>s.sessionId===m.sessionId);if(!Array.isArray(s?.participants))return ' · 出席待確認';const parts=s.participants.filter(p=>p.playerId===m.playerId);return parts.length?' · 當日出席（'+esc([...new Set(parts.map(p=>jobName(p.job)+' '+p.role))].join('、'))+'）':' · 當日未出席';}
@@ -141,7 +186,6 @@ const kudosTargets=r=>roster(r.raidId).map(m=>playerBy(m.playerId)).filter(p=>ca
 const availableBadges=r=>db.badgeDefinitions.filter(b=>b.active!==false&&(b.scope==='universal'||(b.scope==='raid'&&b.raidId===r.raidId))).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0)||a.badgeId.localeCompare(b.badgeId));
 const localSpent=r=>{const rows=db.kudos.filter(k=>k.raidId===r.raidId&&k.senderId===active);return {badgeIds:[...new Set(rows.flatMap(k=>k.badgeIds||[]))],custom:rows.some(k=>k.customBadge)};};
 function ceremonyButton(r){return kudosTargets(r).length?`<div class="actions"><button type="button" class="button primary" data-ceremony="${esc(r.raidId)}">發放隊友讚譽</button></div>`:'';}
-function ceremonyHome(p){if(p?.playerId!==active)return '';const rs=db.raids.filter(r=>kudosTargets(r).length);return rs.length?section('TEAM CEREMONY','通關授勳',`<div class="panel">${rs.map(r=>`<div class="claim-row"><strong>${esc(r.nameZh)}</strong>${ceremonyButton(r)}</div>`).join('')}</div>`):'';}
 function kudosPanel(p,r){return `<div class="panel">${r.status!=='cleared'?empty('全員通關後開放隊友讚譽。'):badgeDisplay(p.playerId,r.raidId)}</div>`;}
 function raidKudosPanel(r){if(r.status!=='cleared')return `<div class="panel">${empty('全員通關後開放隊友讚譽。')}</div>`;return `<div class="panel"><p class="muted small">全員通關後，透過統一授勳介面將每枚徽章贈予一位正式團員。收到的徽章可在各自收藏館欣賞。</p>${ceremonyButton(r)}${!active?'<p class="small muted">選擇玩家 ID 後，符合資格的團員及協力夥伴可發放讚譽。</p>':''}</div>`;}
 const customIcons=["✦", "盾", "炎", "心", "月", "冠", "翼", "◇", "劍", "日", "書", "音", "茶", "貓", "幸", "∞"];
@@ -199,14 +243,14 @@ async function compressPhoto(file){if(file.size>20*1024*1024)throw Error('原始
 if(cloudEnabled){$('#details').addEventListener('close',()=>{if(!$('#details').open)disposePhotoDraft();});document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||capsuleBusy)return;const a=t.dataset;if('capsuleRefresh'in a){await refreshCapsule();return;}if('capsuleImage'in a){t.disabled=true;try{const d=await cloud.capsuleCall('urcCapsuleImage',{memoryId:a.capsuleImage,index:Number(a.index),playerId:active||''});const img=document.createElement('img');img.src='data:image/webp;base64,'+d.base64;img.alt='回憶照片';img.style.maxWidth='100%';t.replaceWith(img);}catch(err){t.textContent='讀取失敗，點此重試';t.disabled=false;}return;}if('capsuleNew'in a){capsuleForm('create');return;}const id=a.capsuleEdit||a.capsuleAppend||a.capsuleDelete;if(!id)return;const m=capsuleData?.posts.find(x=>x.memoryId===id);if(!m)return;if(a.capsuleEdit){capsuleForm('edit',m);return;}if(a.capsuleAppend){capsuleForm('append',m);return;}if(!confirm('確定刪除此封存回憶？此操作會記錄管理用 IP。'))return;capsuleBusy=true;try{await cloud.capsuleCall('urcCapsuleWrite',{action:'delete',raidId:m.raidId,playerId:active,memoryId:id,revision:m.revision,consent:true});if($('#details').open)$('#details').close();await refreshCapsule();}catch(err){alert('未完成：'+err.message);}finally{capsuleBusy=false;}});
  document.addEventListener('submit',async e=>{if(e.target.id!=='capsule-form')return;e.preventDefault();if(capsuleBusy)return;const form=e.target,f=new FormData(form),mode=form.dataset.mode,m=capsuleData?.posts.find(x=>x.memoryId===form.dataset.id),result=$('#capsule-result'),button=form.querySelector('button[type=submit]');capsuleBusy=true;button.disabled=true;try{result.textContent='處理照片及儲存中…';const files=photoDraft?.form===form?photoDraft.entries.map(x=>x.file):[];if(files.length>5)throw Error('最多5張照片');const images=[];for(const file of files)images.push(await compressPhoto(file));const data={action:mode,raidId:view.r.raidId,playerId:active,requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID()),memoryId:m?.memoryId||null,parentId:m?.memoryId||null,revision:m?.revision||0,sessionId:f.get('sessionId'),content:f.get('content'),category:mode==='edit'?(m?.category||''):'',videoLinks:String(f.get('videos')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),images,replaceImages:files.length>0||f.has('replaceImages'),consent:f.has('consent')};await cloud.capsuleCall('urcCapsuleWrite',data);rememberConsent();$('#details').close();await refreshCapsule();}catch(err){result.textContent='未確認儲存：'+err.message+'；若連線中斷請先重新讀取，避免重複投稿。';}finally{capsuleBusy=false;button.disabled=false;}});}
 async function init(){try{
- if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=b14');db=await cloud.loadArchive()}
+ if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=b14h1');db=await cloud.loadArchive()}
  else {let res=await fetch(`data/${demo?'demo':'archive'}.json`,{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);db=await res.json()}
  if(db.schemaVersion!==1)throw Error('資料格式不相容');let id=getStore();active=playerBy(id)?.playerId||null;
  if(cloudEnabled&&active){try{cloudUID=await cloud.ensureAnonymous(rememberedLocally())}catch(e){console.error(e);authError=true}}
  render();
  if(cloudEnabled&&view.r&&!view.p&&view.r.status!=='locked')await refreshCapsule();
  maybeTeamRitual();
- }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.1.0-beta.1.4 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
+ }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.1.0-beta.1.4h1 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-portrait-edit]');if(!b)return;const t=JSON.parse(b.dataset.portraitEdit);if(t.playerId!==active||!eligible(playerBy(active)))return;if(!cloudEnabled){alert('肖像正式上傳需連接 Firebase；示範模式不寫入資料。');return;}if(!cloudUID){alert('匿名驗證尚未完成，請重新登入。');return;}const menu=b.closest('.portrait-menu');const current=b.closest('.portrait, .profile-portrait')?.querySelector('img.urc-portrait-image');if(menu)menu.open=false;openPortraitEditor({target:t,call:d=>cloud.capsuleCall('urcPortrait',d),currentSrc:current?.getAttribute('src')||'',onSaved:async()=>{db=await cloud.loadArchive();render();}});});
 // The native details summary works with keyboard and touch; close on outside click or Escape.
 document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.portrait-menu[open]'))if(!menu.contains(e.target))menu.open=false;});
