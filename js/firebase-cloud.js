@@ -5,7 +5,7 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
-const version='0.2.0-beta.9h5';
+const version='0.2.0-beta.9h6';
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -101,5 +101,9 @@ export async function capsuleCall(name,data,asAdmin=false){
  const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
  await ctx.auth.authStateReady();
  if(asAdmin&&!await adminAllowed())throw Error('管理者未授權');
- return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:name==='urcBackup'?310000:90000})(data)).data;
+ try{return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:name==='urcBackup'?310000:90000})(data)).data;}
+ catch(err){
+  if(name==='urcKudos'&&err.message?.includes('全員通關'))err.message=err.message.replace('全員通關','團隊通關');
+  throw err;
+ }
 }
