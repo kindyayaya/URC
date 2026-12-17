@@ -2,7 +2,7 @@ const paths={"盾": "<path d=\"M12 3 20 6v6c0 4-4 7-8 9-4-2-8-5-8-9V6z M8 12l3 3
 export const iconNames={"✦": "星光", "盾": "盾牌", "炎": "火焰", "心": "愛心", "月": "月亮", "冠": "王冠", "翼": "羽翼", "◇": "水晶", "劍": "雙劍", "日": "太陽", "書": "書本", "音": "音符", "茶": "咖啡", "貓": "貓咪", "幸": "幸運草", "∞": "無限符號", "羅盤": "羅盤", "三運": "三運", "並肩": "並肩", "箭": "箭", "弓": "弓", "斧": "斧", "槍": "槍", "錘": "錘", "法杖": "法杖", "寶箱": "寶箱", "鑰匙": "鑰匙", "鐘": "鐘", "沙漏": "沙漏", "燈": "燈", "雪花": "雪花", "水滴": "水滴", "閃電": "閃電", "雲": "雲", "山": "山", "樹": "樹", "葉": "葉", "花": "花", "羽毛": "羽毛", "魚": "魚", "鳥": "鳥", "兔": "兔", "熊": "熊", "足跡": "足跡", "手": "手", "握手": "握手", "眼": "眼", "耳": "耳", "笑臉": "笑臉", "旗": "旗", "獎杯": "獎杯", "勳章": "勳章", "錨": "錨"};
 const frames={hex:'M40 3 72 21.5V58.5L40 77 8 58.5V21.5Z',square:'M6 6H74V74H6Z',universal:'M40 4 68 20 73 51 51 74H29L7 51 12 20Z',raid:'M40 3 77 40 40 77 3 40Z',custom:'M40 3 66 14 77 40 66 66 40 77 14 66 3 40 14 14Z',round:'M40 4a36 36 0 1 0 0 72 36 36 0 0 0 0-72Z'};
 const colors={"盾":"#C6A66B","✦":"#E5D5A0","羅盤":"#8EBCC9","炎":"#D99B74","音":"#91BBA5","翼":"#B8A6CE"};
-export const palette=['#C6A66B','#E5D5A0','#8EBCC9','#D99B74','#91BBA5','#B8A6CE','#F0F0F0','#CF7777','#507F9A','#22333D'];
+export const palette=['#C6A66B','#E5D5A0','#8EBCC9','#D99B74','#91BBA5','#B8A6CE','#F0F0F0','#CF7777','#507F9A','#22333D','#BEA5CE'];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hex=(v,d)=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v)?v:d;
 export function appearance(b={},scope=b.scope||'universal'){
@@ -12,7 +12,7 @@ export function appearance(b={},scope=b.scope||'universal'){
 export function safePath(s){return typeof s==='string'&&s.length<=2000&&/^\s*[Mm][0-9MmLlHhVvCcSsQqTtAaZz.,+eE\s-]+$/.test(s)&&!/[^\x20-\x7e\t\r\n]/.test(s);}
 export function iconOptions(assets=[]){return [...Object.entries(iconNames),...assets.filter(a=>safePath(a.path)&&/^svg-[a-z0-9_-]{1,40}$/.test(a.iconId)).map(a=>[a.iconId,a.name])];}
 export function badgeArt(icon,scope='universal',b={},assets=[]){
- if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=v020b8h1" alt="">';
+ if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=v020b8h2" alt="">';
  const token=icon==='星'?'✦':icon, a=appearance({...b,icon},scope), p=b.iconPath||assets.find(x=>x.iconId===token)?.path;
  const shape=Object.hasOwn(paths,token)?paths[token]:safePath(p)?'<path d="'+esc(p)+'"/>':null;
  if(!shape)return '<span class="legacy-glyph">'+esc(icon||'◇')+'</span>';
@@ -36,7 +36,7 @@ export function studio(b={},assets=[],mode='admin'){
  <div>核心圖案 <small data-icon-label>${esc(options.find(([x])=>x===icon)?.[1])}</small>
  ${hidden(player?'customIcon':'icon',icon)}
  <div class="icon-picks">${options.map(([key,title])=>`<button type="button" data-set="${player?'customIcon':'icon'}" data-value="${esc(key)}" aria-pressed="${key===icon}" aria-label="${esc(title)}" title="${esc(title)}">${badgeArt(key,scope,{iconPath:key===icon?b.iconPath:null},assets)}</button>`).join('')}</div></div>
- ${keys.map((k,i)=>{const field=(player?'custom':'')+k,label=['外框顏色','核心圖案顏色','底色'][i];return `<div class="tint">${label}<div class="swatches">${[...palette,...(i===2?['transparent']:[])].map(c=>`<button type="button" data-set="${field}" data-value="${c}" aria-label="${label} ${c==='transparent'?'透明':c}" aria-pressed="${c===a[k]}" style="--tint:${c}">${c==='transparent'?'透明':''}</button>`).join('')}</div><input aria-label="${label} HEX" name="${field}" value="${esc(a[k])}" maxlength="11" spellcheck="false" ${player?'':`required pattern="${i===2?'(transparent|#[0-9a-fA-F]{6})':'#[0-9a-fA-F]{6}'}"`}></div>`}).join('')}
+ ${keys.map((k,i)=>{const field=(player?'custom':'')+k,label=['外框顏色','核心圖案顏色','底色'][i];return `<div class="tint">${label}<div class="swatches">${[...palette,...(i===2?['transparent']:[])].map(c=>`<button type="button" data-set="${field}" data-value="${c}" aria-label="${label} ${c==='transparent'?'透明':['典藏金','淡金','冰藍','赤陶','青綠','淡紫','白','珊瑚紅','深藍','墨綠','紫藤'][palette.indexOf(c)]}" aria-pressed="${c===a[k]}" style="--tint:${c}">${c==='transparent'?'透明':''}</button>`).join('')}</div>${hidden(field,a[k])}</div>`}).join('')}
  <label>徽章名稱<input name="${player?'customName':fixed?'name':'nameZh'}" maxlength="${fixed?40:200}" value="${esc(name)}" ${player?'':'required'}></label>
  <label>徽章意義<textarea name="${player?'customDescription':'description'}" maxlength="${fixed?300:2000}" rows="2" ${mode==='correction'?'required':''}>${esc(b.description)}</textarea></label>
  <button type="button" class="button" data-mono>恢復預設單色</button></div>`;

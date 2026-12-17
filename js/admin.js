@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b8h1';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b8h1';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b8h1';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b8h2';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b8h2';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b8h2';
 import {jobName} from './job-names.js';
-import {resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b8h1';
+import {resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b8h2';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
 let backupSource=null,backupPreview=null,backupSafety=null,backupHistory=null;
@@ -130,27 +130,95 @@ async function reorder(from,to){
  finally{lock(false);tiles.get(item.badgeId)?.querySelector('.badge-grip')?.focus({preventScroll:true});}
 }
 moduleRoot.addEventListener('keydown',e=>{
- const grip=e.target.closest('.badge-grip');if(!grip||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ const grip=e.target.closest('.badge-grip');if(!grip||dragging||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
  e.preventDefault();const tile=grip.closest('[data-tile]'),i=[...tile.parentElement.children].indexOf(tile);reorder(i,i+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));
 });
+// Use fixed grid slots for hit testing, independent of animated card positions.
+function slotAt(slots,x,y){
+ if(!slots.length||x<Math.min(...slots.map(s=>s.x))-6||x>Math.max(...slots.map(s=>s.x+s.w))+6||y< -6||y>Math.max(...slots.map(s=>s.y+s.h))+6)return -1;
+ let best=-1,distance=Infinity;
+ slots.forEach((s,i)=>{const d=Math.hypot(x-s.x-s.w/2,y-s.y-s.h/2);if(d<distance){best=i;distance=d;}});
+ return best;
+}
+function previewIndex(i,from,to){
+ if(i===from)return to;
+ if(from<to&&i>from&&i<=to)return i-1;
+ if(to<from&&i>=to&&i<from)return i+1;
+ return i;
+}
+function dragTarget(d,x,y){
+ const r=d.shelf.getBoundingClientRect();return slotAt(d.slots,x-r.left,y-r.top);
+}
+function moveBadge(d,x,y){
+ d.x=x;d.y=y;
+ d.ghost.style.left=x-d.dx+'px';d.ghost.style.top=y-d.dy+'px';
+ const to=dragTarget(d,x,y);if(to===d.to)return;
+ d.to=to;d.mark.hidden=to<0;
+ if(to>=0){
+  const s=d.slots[to];
+  Object.assign(d.mark.style,{left:s.x+'px',top:s.y+'px',width:s.w+'px',height:s.h+'px'});
+  d.mark.textContent='移至第 '+(to+1)+' 位';
+ }
+ d.tiles.forEach((tile,i)=>{
+  if(tile===d.tile)return;
+  const a=d.slots[i],b=d.slots[previewIndex(i,d.from,to<0?d.from:to)];
+  tile.style.transform='translate('+(b.x-a.x)+'px,'+(b.y-a.y)+'px)';
+ });
+}
+function startBadge(d){
+ const rect=d.tile.getBoundingClientRect(),grid=d.shelf.getBoundingClientRect();
+ d.slots=d.tiles.map(t=>{const r=t.getBoundingClientRect();return {x:r.left-grid.left,y:r.top-grid.top,w:r.width,h:r.height};});
+ d.dx=d.x-rect.left;d.dy=d.y-rect.top;
+ d.ghost=d.tile.cloneNode(true);d.ghost.classList.add('badge-float');
+ d.ghost.removeAttribute('data-tile');d.ghost.inert=true;d.ghost.setAttribute('aria-hidden','true');
+ Object.assign(d.ghost.style,{width:rect.width+'px',height:rect.height+'px'});
+ document.body.append(d.ghost);d.mark=document.createElement('div');d.mark.className='badge-slot';d.mark.hidden=true;
+ d.shelf.append(d.mark);d.shelf.classList.add('sorting');d.tile.classList.add('moving');
+ const scroll=()=>{
+  if(dragging!==d)return;
+  if(!d.shelf.isConnected){finishBadge(false);return;}
+  const dy=d.y<65?-10:d.y>window.innerHeight-65?10:0;
+  if(dy){window.scrollBy(0,dy);moveBadge(d,d.x,d.y);}
+  d.raf=requestAnimationFrame(scroll);
+ };
+ d.raf=requestAnimationFrame(scroll);
+}
 moduleRoot.addEventListener('pointerdown',e=>{
  const grip=e.target.closest('.badge-grip');if(!grip||busy||dragging||e.button!==0)return;
- const tile=grip.closest('[data-tile]');grip.setPointerCapture(e.pointerId);
- dragging={grip,tile,id:e.pointerId,tiles:[...tile.parentElement.children]};tile.classList.add('moving');
+ const tile=grip.closest('[data-tile]'),shelf=tile.parentElement,tiles=[...shelf.children];
+ grip.setPointerCapture(e.pointerId);
+ dragging={grip,tile,shelf,tiles,from:tiles.indexOf(tile),id:e.pointerId,x:e.clientX,y:e.clientY};
 });
 moduleRoot.addEventListener('pointermove',e=>{
- if(!dragging||dragging.id!==e.pointerId)return;
- const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]');
- dragging.tiles.forEach(t=>t.classList.toggle('drop-here',t===tile));
+ const d=dragging;if(!d||d.id!==e.pointerId)return;
+ if(!d.ghost){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;startBadge(d);}
+ moveBadge(d,e.clientX,e.clientY);
 });
-function endDrag(e){
- if(!dragging||dragging.id!==e.pointerId)return;
- const {tile,tiles}=dragging;dragging=null;
- tiles.forEach(t=>t.classList.remove('moving','drop-here'));
- if(e.type==='pointerup')reorder(tiles.indexOf(tile),tiles.indexOf(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]')));
+async function finishBadge(commit){
+ const d=dragging;if(!d)return;dragging=null;
+ if(d.grip.hasPointerCapture(d.id))d.grip.releasePointerCapture(d.id);
+ if(!d.ghost)return;
+ cancelAnimationFrame(d.raf);d.mark.remove();d.ghost.remove();
+ const save=commit&&d.to>=0&&d.to!==d.from&&d.shelf.isConnected;
+ if(save){
+  const s=d.slots[d.to],a=d.slots[d.from];
+  d.tile.style.transform='translate('+(s.x-a.x)+'px,'+(s.y-a.y)+'px)';
+  d.tile.classList.remove('moving');d.tile.classList.add('landed');
+ }
+ try{if(save)await reorder(d.from,d.to);}
+ finally{
+  d.shelf.classList.remove('sorting');d.tile.classList.remove('moving','landed');
+  d.tiles.forEach(t=>t.style.removeProperty('transform'));
+ }
 }
-for(const event of ['pointerup','pointercancel','lostpointercapture'])moduleRoot.addEventListener(event,endDrag);
-
+for(const event of ['pointerup','pointercancel','lostpointercapture'])moduleRoot.addEventListener(event,e=>{
+ if(!dragging||e.pointerId!==dragging.id)return;
+ if(event==='pointerup'&&dragging.ghost)moveBadge(dragging,e.clientX,e.clientY);
+ finishBadge(event==='pointerup');
+});
+window.addEventListener('blur',()=>finishBadge(false));
+window.addEventListener('resize',()=>finishBadge(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dragging){e.preventDefault();finishBadge(false);}});
 $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!authorized||!db)return;let a=e.target.dataset.action;if(!a)return;let f=Object.fromEntries(new FormData(e.target));e.target.querySelectorAll('input[type=checkbox]').forEach(x=>f[x.name]=x.checked);if(a==='confirmClearLineup'){f.clearIndices=Object.keys(f).filter(k=>/^cl\d+$/.test(k)&&f[k]===true).map(k=>Number(k.slice(2)));}if(a==='session'){f.participants=readParticipantRows(e.target);}
  if(a.startsWith('backup')){lock(true);let committed=false;try{
   const call=d=>cloud.capsuleCall('urcBackup',d,true),progress=t=>msg(t);
@@ -192,7 +260,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v020b8h1');
+ cloud=await import('./firebase-cloud.js?v=v020b8h2');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}
