@@ -222,3 +222,10 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 
 /* Beta.6: keep the new-memory action above the list. */
 .capsule-list-heading{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 12px;margin:12px 0}.capsule-list-heading h3{margin:0}.capsule-list-heading .button{flex:none}
+
+/* Beta.8: unified kudos shelf and sender identities. */
+.badge-giver{display:flex;align-items:flex-start;gap:12px}
+.badge-giver .avatar{flex:none}
+.badge-giver p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+[data-badge-live-preview]{display:inline-flex}
+.ceremony-custom input[name$="Color"]{font-family:monospace}

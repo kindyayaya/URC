@@ -58,7 +58,8 @@ export function plan(db,action,f){
   const k=id(f.raidId,true),old=lookup(db,'raids',k);need(!!old===!!f.editExisting,'副本代號已使用或已不存在，請重新選擇');const start=date(f.startDate);if(old?.startDate)need(start===old.startDate||(!old.firstClearDate&&old.status!=='cleared'&&!db.sessions.some(s=>s.raidId===k&&s.date&&(!start||s.date<start))),'已有攻略歷史，不可清除或任意修改起始日');
   if(!start)need(!db.sessions.some(s=>s.raidId===k),'已有出團紀錄不可鎖定');
   need(/^#[0-9a-f]{6}$/i.test(f.accent),'主色格式錯誤');
-  put('raids',k,{raidId:k,nameZh:required(f.nameZh,'請輸入中文名稱'),nameEn:required(f.nameEn,'請輸入英文名稱'),clearTitle:text(f.clearTitle)||null,releaseOrder:num(f.releaseOrder,1,9999),accent:f.accent,startDate:start,status:old?.status==='cleared'?'cleared':start?'progressing':'locked',description:text(f.description,5000),coverImage:link(f.coverImage),heroImage:link(f.heroImage),clearVideo:link(f.clearVideo),...(old?{}:{firstClearDate:null,teamClearDate:null,rosterConfirmed:false})});break;
+  const started=db.raids.filter(r=>r.startDate).sort((a,b)=>a.startDate.localeCompare(b.startDate)||a.releaseOrder-b.releaseOrder||a.raidId.localeCompare(b.raidId));let max=Math.max(0,...db.raids.map(r=>r.archiveNumber||0));let number=old?.archiveNumber;for(const r of started){if(!r.archiveNumber){const n=++max;if(r.raidId===k)number=n;else put('raids',r.raidId,{archiveNumber:n});}}if(start&&!number)number=++max;
+  put('raids',k,{...(number?{archiveNumber:number}:{}),raidId:k,nameZh:required(f.nameZh,'請輸入中文名稱'),nameEn:required(f.nameEn,'請輸入英文名稱'),clearTitle:text(f.clearTitle)||null,releaseOrder:num(f.releaseOrder,1,9999),accent:f.accent,startDate:start,status:old?.status==='cleared'?'cleared':start?'progressing':'locked',description:text(f.description,5000),coverImage:link(f.coverImage),heroImage:link(f.heroImage),clearVideo:link(f.clearVideo),...(old?{}:{firstClearDate:null,teamClearDate:null,rosterConfirmed:false})});break;
  }
  case 'roster':{
   const r=raid(db,f.raidId),p=player(db,f.playerId);const k=memberKey(r.raidId,p.playerId),old=lookup(db,'raidMembers',k),has=!!coll(db,r.raidId,p.playerId);need(r.status!=='cleared'||!!old?.collectionEligible===!!f.collectionEligible,'全員通關後不可更改正式收藏名單');need(!f.collectionEligible||p.memberType==='member'||has,'協力夥伴不可新增為收藏成員，請先轉為固團成員');
@@ -105,7 +106,7 @@ export function plan(db,action,f){
   need(db.raids.some(r=>r.raidId==='UWU'),'找不到 UWU');for(const b of definitions)if(!lookup(db,'badgeDefinitions',b.badgeId))put('badgeDefinitions',b.badgeId,b);need(out.length,'正式徽章已建立，未修改任何資料');break;
  }
  case 'badge':{
-  const k=id(f.badgeId),old=lookup(db,'badgeDefinitions',k);need(!!old===!!f.editExisting,'徽章代號已使用或已不存在，請重新選擇');need(['universal','raid'].includes(f.scope),'徽章適用範圍錯誤');const rid=f.scope==='raid'?raid(db,f.raidId).raidId:null;if(old)need(old.scope===f.scope&&(old.raidId??null)===rid,'既有徽章不可變更適用範圍，請新增徽章');put('badgeDefinitions',k,{badgeId:k,nameZh:required(f.nameZh,'請輸入徽章名稱'),nameEn:text(f.nameEn),description:text(f.description,2000),category:text(f.category),icon:text(f.icon,20)||'◇',scope:f.scope,raidId:rid,sortOrder:num(f.sortOrder,0,9999),active:!!f.active});break;
+  const k=id(f.badgeId),old=lookup(db,'badgeDefinitions',k);need(!!old===!!f.editExisting,'徽章代號已使用或已不存在，請重新選擇');need(['universal','raid'].includes(f.scope),'徽章適用範圍錯誤');const rid=f.scope==='raid'?raid(db,f.raidId).raidId:null;if(old)need(old.scope===f.scope&&(old.raidId??null)===rid,'既有徽章不可變更適用範圍，請新增徽章');put('badgeDefinitions',k,{badgeId:k,nameZh:required(f.nameZh,'請輸入徽章名稱'),nameEn:text(f.nameEn),description:text(f.description,2000),category:text(f.category),icon:text(f.icon,48)||'◇',scope:f.scope,raidId:rid,sortOrder:num(f.sortOrder,0,9999),active:!!f.active});break;
  }
  default:throw Error('未知管理操作');
  }return out;
