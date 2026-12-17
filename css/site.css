@@ -318,3 +318,12 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 .job.lit.job-first.job-gild{animation:urc-gild 1.3s ease-out var(--job-delay) both}
 #details .clear-ritual[data-static="true"],#details .clear-ritual[data-static="true"] *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.job.lit.job-first.job-gild{animation:none}}
+
+/* Keep the continuation mark centered under the whole date and label. */
+.job-record-hint{
+ position:fixed;z-index:10000;pointer-events:none;width:max-content;max-width:calc(100vw - 16px);
+ padding:7px 12px 5px;border-radius:5px;border:1px solid #c6a66b80;
+ background:#101b22;color:#f4ecdb;box-shadow:0 4px 14px #0006;
+ text-align:center;font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums
+}
+.job-record-hint>span{display:block;text-align:center;color:#e6ca8c;font-size:17px;line-height:1;margin-top:2px}

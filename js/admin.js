@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b9h3';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b9h3';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b9h3';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b9h5';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b9h5';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b9h5';
 import {jobName} from './job-names.js';
-import {firstParty,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b9h3';
+import {firstParty,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b9h5';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
 let backupSource=null,backupPreview=null,backupSafety=null,backupHistory=null;
@@ -260,7 +260,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v020b9h3');
+ cloud=await import('./firebase-cloud.js?v=v020b9h5');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}
