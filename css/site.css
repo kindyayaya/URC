@@ -255,3 +255,18 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .studio label{display:grid;gap:5px;margin:0}
 .studio textarea,.studio input{box-sizing:border-box;min-width:0;max-width:100%}
 .studio [data-mono]{width:100%}
+
+/* Personal job history */
+button.raid-card[data-job-start]{font:inherit;text-align:left;width:100%;padding:0;cursor:pointer}
+button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6a66b;outline-offset:2px;filter:saturate(.55)}
+.job.lit.job-team{border-color:#e4bb70;box-shadow:0 0 8px #e9be6540}
+.job.lit.job-first{outline:1px solid #e4bb70;outline-offset:2px;color:#fce2ab}
+.job-editor fieldset{margin:10px 0;border:1px solid #c6a66b44;border-radius:6px;padding:6px 12px}
+.job-editor legend{color:#e2c18b}
+.job-choices{display:flex;flex-wrap:wrap;gap:4px 16px}
+.job-choices label{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:38px}
+.job-choices input[type=checkbox]{width:18px;height:18px;accent-color:#c6a66b;margin:0}
+.job-date{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:12px 0}
+.job-date input[type=date]{width:auto;max-width:100%;min-height:42px;color-scheme:dark}
+.job-editor [role=alert]{color:#f7cd91}
+.job-editor[data-busy] .actions{pointer-events:none;opacity:.6}
