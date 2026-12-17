@@ -229,3 +229,29 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .badge-giver p{margin:4px 0;overflow-wrap:anywhere;white-space:pre-wrap}
 [data-badge-live-preview]{display:inline-flex}
 .ceremony-custom input[name$="Color"]{font-family:monospace}
+
+/* Shared badge studio */
+.studio{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;width:100%;max-width:760px;margin:12px auto;color:var(--ink);font-size:.9rem}
+.studio-top{border:1px solid #d1b57950;background:radial-gradient(ellipse at 50% 0,#203832,#10201e 78%);padding:21px 12px;border-radius:12px;text-align:center;display:grid;justify-items:center;gap:6px;overflow-wrap:anywhere}
+.studio-top .badge-art{display:block;width:122px;height:122px;max-width:100%}
+.studio-top strong{font-size:1.23rem;color:var(--gold);letter-spacing:.05em}
+.studio-top span,.studio-top strong{max-width:100%;white-space:pre-wrap}
+.studio small,.studio-top small{color:#a5b9b9}
+.studio .frame-picks,.studio .swatches{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.studio .icon-picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(46px,1fr));gap:6px;margin-top:8px;max-height:211px;overflow:auto;padding:3px;scrollbar-color:#8a805c #152126}
+.studio :is(.icon-picks,.frame-picks,.swatches) button{background:#ffffff07;border:1px solid #87989e55;color:#d2dddf;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:7px;min-width:0;cursor:pointer;padding:7px 10px;line-height:1.4;font-size:.89rem;width:auto}
+.studio :is(.icon-picks,.frame-picks) button:is([aria-pressed=true],:hover){border-color:var(--gold);color:var(--gold);background:#c6a66b18}
+.studio .frame-picks svg{width:18px;height:18px}
+.studio .icon-picks button{padding:0;height:44px}
+.studio .icon-picks .badge-art{width:44px;height:44px}
+.studio .icon-picks .badge-art>path,.studio .icon-picks .badge-art>circle{display:none}
+.studio .icon-picks svg g{stroke:currentColor;stroke-width:1.5}
+.studio .swatches button{background:var(--tint);width:28px;height:28px;color:#fff;padding:0;border-radius:50%;border:1px solid #ffffff30}
+.studio .swatches button[data-value=transparent]{border-radius:20px;padding:0 12px;width:auto}
+.studio .swatches button[aria-pressed=true]{outline:2px solid #efe2bc;outline-offset:2px}
+.studio .swatches button[aria-pressed=true]:before{content:'✓';font-weight:700;text-shadow:0 0 3px #000,0 0 4px #000}
+.studio .tint input{font:14px monospace;width:100%;margin:2px 0}
+.studio button:focus-visible,.admin-badge-tile button:focus-visible{outline:2px solid #a6e6df;outline-offset:2px}
+.studio label{display:grid;gap:5px;margin:0}
+.studio textarea,.studio input{box-sizing:border-box;min-width:0;max-width:100%}
+.studio [data-mono]{width:100%}

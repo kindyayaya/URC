@@ -1,8 +1,8 @@
-import {badgeArt,appearance,iconOptions,colorFields} from './badge-art.js?v=v020b8';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b8';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b8';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b8h1';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b8h1';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b8h1';
 import {jobName} from './job-names.js';
-import {resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b8';
+import {resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b8h1';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
 let backupSource=null,backupPreview=null,backupSafety=null,backupHistory=null;
@@ -46,15 +46,23 @@ function confirmedLineup(r,s){if(!s)return '';const parts=s.participants||[];if(
 function clears(){let r=currRaid(),p=currPlayer();if(!r)return '<p>請先建立副本。</p>';let c=p&&colls(r).find(x=>x.playerId===p.playerId),s=ss(r).find(x=>String(x.sessionNumber)===String(selection.clearSession))||ss(r).filter(x=>x.date).at(-1),part=s?.participants?.find(x=>x.playerId===p?.playerId);let defaults=p&&s?clearProfileDefaults(db,p,s.date):{};let field=p&&s?hidden('raidId',r.raidId)+hidden('playerId',p.playerId)+hidden('clearSession',s.sessionNumber)+input('clearDate','通關日期（依場次）',s.date,'date','readonly')+select('job','通關職業',[['','請選擇'],...jobs()],part?.job||'','required')+select('role','通關職位',[['','請選擇'],...ROLES],part?.role||'','required')+(!c?input('characterName','當時角色名稱',defaults.characterName,'text','required')+input('server','伺服器（選填）',defaults.server)+input('portrait','角色肖像 HTTPS 網址','','url'):'')+(!Array.isArray(s.participants)?check('attest','確認為符合資格的固團出團（名單未知時必要）'):''):'';return `<h2>個人及團隊通關</h2>${raidPicker(r)}${p?picker('player','選擇玩家',playerOptions(),p.playerId):'<p>請先新增玩家。</p>'}${s?picker('clearSession','通關場次',ss(r).map(x=>[x.sessionNumber,`第 ${x.sessionNumber} 場 · ${x.date||'日期待補'}`]),s.sessionNumber):'<p>請先建立出團紀錄。</p>'}${confirmedLineup(r,s)}${field?`<h3>${c?'追加職業收藏 · '+esc(c.collectionId):'首次個人通關'}</h3>${form(c?'jobClear':'firstClear',field,c?'追加職業':'登錄初通關並產生收藏編號')}`:''}<p class="small muted">角色名稱與伺服器依玩家設定或歷史通關資料預填，可在登錄前修改；未知伺服器留空。首次通關固定角色、職業、職位及編號。追加不同職業只點亮新職業，不另產生編號。</p>${table(['收藏編號','玩家','初通關','職業'],colls(r).map(c=>[c.collectionId,pname(c.playerId),c.firstClear.clearDate,(c.jobClears||[]).map(j=>jobName(j.job)).join('、')]))}<hr><h3>全員通關</h3><p>${r.rosterConfirmed?'正式名單已確認':'正式名單待確認'} · ${raidMembers(r).filter(m=>m.collectionEligible&&colls(r).some(c=>c.playerId===m.playerId)).length} / ${raidMembers(r).filter(m=>m.collectionEligible).length} 位完成</p>${r.status==='cleared'?`<p>已全員通關：${esc(r.teamClearDate)} · 第 ${esc(r.teamClearSession)} 場</p>`:form('teamClear',hidden('raidId',r.raidId)+check('confirm','確認全員通關（以最後一位指定團員的初通關場次為準）'),'確認團隊通關')}`;}
 function collections(){let c=db.collections.find(x=>x.collectionId===selection.collection)||db.collections[0];return `<h2>個人收藏展示內容</h2>${c?picker('collection','選擇收藏',db.collections.map(x=>[x.collectionId,`${x.collectionId} · ${pname(x.playerId)}`]),c.collectionId)+`<p class="admin-warning">初通關快照及收藏編號固定：${esc(c.collectionId)} · ${esc(c.firstClear.characterName)} · ${esc(jobName(c.firstClear.job))} · ${esc(c.firstClear.clearDate)}</p>`+form('collectionDetails',hidden('collectionId',c.collectionId)+input('clearVideo','通關影片 HTTPS 網址',linkVal(c.clearVideo),'url')+input('personalDays','個人攻略天數（選填）',c.personalDays,'number','min="0"')+input('personalSessionCount','初通關前出團次數（選填）',c.personalSessionCount,'number','min="0"')+area('gallery','照片 HTTPS 網址（每行一個）',strLines(c.gallery))+area('quotes','個人語錄（每行一則）',strLines(c.quotes)),'儲存展示內容'):'<p>尚無個人收藏，請先登錄初通關。</p>'}`;}
 const badgePreview=b=>badgeArt(b.icon,b.scope||'universal',b,db.badgeIcons||[]);
-const iconChoices=(b={})=>{const opts=iconOptions(db.badgeIcons);if(b.icon&&!opts.some(([k])=>k===b.icon))opts.unshift([b.icon,b.icon+'（舊圖示）']);return opts;};
-function appearanceFields(b={},custom=false){const a=appearance(b,custom?'custom':b.scope||'universal');return (custom?'':select('frame','外框',[['universal','六角盾形'],['raid','菱形'],['custom','八角形'],['round','圓形']],a.frame))+colorFields(a);}
-function previewBadgeForm(f){const old=db.badgeDefinitions.find(b=>b.badgeId===f.badgeId)||{};return {...old,icon:f.icon,scope:f.scope,appearance:{frame:f.frame,frameColor:f.frameColor,iconColor:f.iconColor,baseColor:f.baseColor}};}
-function badgePreviewGallery(){const defs=[...db.badgeDefinitions].sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0)||a.badgeId.localeCompare(b.badgeId));return `<h3>徽章美術預覽</h3><p class="small muted">管理者可隨時查看圖示，不代表玩家已取得徽章，也不會提前開放授勳。</p>${defs.length?`<div class="admin-badge-gallery">${defs.map(b=>`<article class="admin-badge-tile"><span class="badge-icon">${badgePreview(b)}</span><strong>${esc(b.nameZh)}</strong><span class="small muted">${esc(b.scope==='raid'?b.raidId:'通用')} · ${b.active!==false?'啟用':'停用'}</span></article>`).join('')}</div>`:'<p class="small muted">尚未建立徽章定義。</p>'}`;}
-function badges(){let b=db.badgeDefinitions.find(x=>x.badgeId===selection.badge);return `<h2>徽章定義管理</h2><p class="small muted">首發正式徽章：6枚通用與2枚UWU專屬。只新增缺少的代號，不覆蓋既有名稱或資料。請確認舊測試徽章已停用。</p>${form('seedOfficialBadges','','建立首發正式徽章（僅新增缺少項目）')}${badgePreviewGallery()}${picker('badge','新增或編輯徽章',[['','＋ 新增徽章'],...db.badgeDefinitions.map(b=>[b.badgeId,b.nameZh])],b?.badgeId||'')}${form('badge',hidden('editExisting',b?'1':'')+input('badgeId','永久徽章代號',b?.badgeId,'text',b?'readonly':'required')+input('nameZh','中文名稱',b?.nameZh,'text','required')+input('nameEn','英文名稱',b?.nameEn)+input('category','分類',b?.category)+select('scope','適用範圍',[['universal','通用'],['raid','副本專屬']],b?.scope||'universal')+select('raidId','適用副本（僅副本專屬）',[['','—'],...raidOptions()],b?.raidId)+select('icon','圖示',iconChoices(b),b?.icon||'◇')+appearanceFields(b||{})+'<div class="wide"><span data-badge-live-preview class="badge-icon">'+badgePreview(b||{icon:'◇'})+'</span></div>'+(b?select('history','既有授予紀錄',[['sync','同步更新至新樣式與內容'],['preserve','保留原有樣式與內容']], 'sync'):'')+input('sortOrder','排序',b?.sortOrder??0,'number','min="0"')+area('description','徽章說明',b?.description)+check('active','開放此徽章',b?.active!==false),'儲存徽章')}${b?form('badgeDelete',hidden('badgeId',b.badgeId),'永久刪除（僅限未授予）'):''}<p class="small muted">已建立的徽章適用範圍固定；停用只停止新授予，已授予（含隱藏）不可刪除。</p><h3>匯入 SVG 素材</h3><p class="small muted">使用 24 × 24 viewBox 的純 path SVG，匯入後所有玩家可選；素材代號不可修改。禁止腳本、外部資源、文字、樣式及其他元素。</p>${form('badgeIconImport',input('iconId','素材代號（svg- 開頭）','svg-','text','required')+input('name','素材名稱','','text','required')+'<label class="wide">SVG 檔案<input type="file" name="svgFile" accept=".svg,image/svg+xml"></label>'+area('svg','或貼上 SVG 原始碼',''),'匯入素材')}<p class="muted small">內建及匯入素材：${iconChoices().length} 個</p><div class="admin-badge-gallery">${iconChoices().map(([icon,name])=>`<div class="admin-badge-tile"><span class="badge-icon">${badgePreview({icon})}</span><span>${esc(name)}</span></div>`).join('')}</div>${table(['代號','名稱','適用範圍','狀態'],db.badgeDefinitions.map(b=>[b.badgeId,b.nameZh,b.scope==='raid'?b.raidId:'通用',b.active!==false?'啟用':'停用']))}`;}
+const badgeOrder=(a,b)=>(a.sortOrder||0)-(b.sortOrder||0)||a.badgeId.localeCompare(b.badgeId);
+function badgePreviewGallery(){
+ return `<div class="badge-head"><h2>徽章預覽</h2><button class="button" type="button" data-edit-badge="">＋ 新增徽章</button></div>
+ <p class="small muted" data-order-status role="status">點選徽章編輯，拖曳把手可自動儲存順序。鍵盤可用方向鍵移動。</p>
+ <div class="admin-badge-gallery" data-shelf>${[...db.badgeDefinitions].sort(badgeOrder).map(b=>`<article class="admin-badge-tile" data-tile="${esc(b.badgeId)}"><button type="button" class="badge-grip" aria-label="移動 ${esc(b.nameZh)}">⠿</button><button type="button" data-edit-badge="${esc(b.badgeId)}" aria-pressed="${selection.badge===b.badgeId}"><span class="badge-icon">${badgePreview(b)}</span><strong>${esc(b.nameZh)}</strong><small>${esc(b.scope==='raid'?b.raidId:'通用')}${b.active===false?' · 已停用':''}</small></button></article>`).join('')}</div>`;
+}
+function badges(){
+ const b=db.badgeDefinitions.find(x=>x.badgeId===selection.badge);
+ return `${badgePreviewGallery()}<h3 id="editing-badge" tabindex="-1">${b?'編輯徽章':'新增徽章'}</h3>
+ ${form('badge',studio(b||{},db.badgeIcons)+hidden('editExisting',b?'1':'')+input('badgeId','永久徽章代號',b?.badgeId,'text',b?'readonly':'required')+input('nameEn','英文名稱',b?.nameEn)+input('category','分類',b?.category)+select('scope','適用範圍',[['universal','通用'],['raid','副本專屬']],b?.scope||'universal')+select('raidId','適用副本',[['','—'],...raidOptions()],b?.raidId)+input('sortOrder','排序',b?.sortOrder??Math.max(0,...db.badgeDefinitions.map(x=>x.sortOrder||0))+1,'number','min="0" max="9999"')+(b?select('history','既有授予紀錄',[['sync','同步更新至新樣式與內容'],['preserve','保留原有樣式與內容']],'sync'):'')+check('active','開放此徽章',b?.active!==false),'儲存徽章')}
+ ${b?form('badgeDelete',hidden('badgeId',b.badgeId),'永久刪除（僅限未授予）'):''}
+ <details class="studio-tools"><summary>管理 SVG 素材與首發徽章</summary><h3>匯入 SVG 素材</h3><p class="small muted">使用 24 × 24 viewBox 的純 path SVG，匯入後所有玩家可選；素材代號不可修改。禁止腳本、外部資源、文字、樣式及其他元素。</p>${form('badgeIconImport',input('iconId','素材代號（svg- 開頭）','svg-','text','required')+input('name','素材名稱','','text','required')+'<label class="wide">SVG 檔案<input type="file" name="svgFile" accept=".svg,image/svg+xml"></label>'+area('svg','或貼上 SVG 原始碼',''),'匯入素材')}${form('seedOfficialBadges','','建立首發正式徽章（僅新增缺少項目）')}</details>`;
+}
 function importSessions(){const p=importPreview;const fmt=a=>a.map(x=>`${pname(x.playerId)} ${x.role}/${jobName(x.job)}`).join('、')||'—';return `<h2>攻略資料批次匯入</h2><p>選擇 URC JSON 檔，先預覽再寫入。未登錄角色列為致謝；已登錄但未加入副本名單會停止匯入。匯入不建立玩家、收藏或通關資格。</p>${form('previewImport','<label class="wide">匯入 JSON <input type="file" name="file" accept=".json,application/json" required></label>','讀取及預覽')}${p?`<hr><h3>預覽：${esc(p.raidId)} · ${p.preview.length} 場</h3><p>新增 ${p.preview.filter(x=>x.oldNumber==null).length} 場；更新 ${p.preview.filter(x=>x.oldNumber!=null).length} 場；待致謝 ${p.unmatched.length} 人。尚未寫入。</p>${p.warnings.map(w=>`<p class="admin-warning">${esc(w)}</p>`).join('')}${table(['場次／原場次','日期','進度','匯入配置','待致謝','影片數','既有資料差異'],p.preview.map(x=>[`${x.n} / ${x.oldNumber??'新增'}`,x.d,x.progress,fmt(x.participants),x.guests.join('、'),x.videos,x.conflicts.join('；')+(x.conflicts.some(c=>c.includes('配置'))?'；原：'+fmt(x.oldParticipants):'')]))}<h3>新增或合併致謝</h3>${table(['角色','本批場次數'],p.unmatched.map(x=>[x.name,x.count]))}<p class="small muted">若角色不應列入致謝，請先在玩家管理設定別名、更新副本名單後重新預覽，或匯入後到致謝管理移除。既有影片合併保留；空白文字不覆蓋既有文字。匯入名單取代既有配置，請檢查差異。</p>${form('commitImport',check('confirm','我已檢查場次修正、配置及致謝名單，同意依預覽更新資料'),'確認匯入正式資料')}`:''}`;}
 function thanks(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const ts=(r.specialThanks||[]).map(x=>typeof x==='string'?{name:x,sessionIds:[]}:x);return `<h2>副本致謝名單</h2>${raidPicker(r)}<p class="small muted">每行一位角色，可手動新增或移除。名稱調整視為新名稱，舊名稱的場次關聯不自動轉移。重匯原始檔可能重新加入已移除的名稱。前台不顯示次數；已登錄協力夥伴依副本名單另行顯示。</p>${form('thanks',hidden('raidId',r.raidId)+area('names','致謝角色名稱（每行一個）',ts.map(t=>t.name).join('\n')),'儲存致謝名單')}${table(['角色','參與場次','次數'],ts.map(t=>[t.name,(t.sessionIds||[]).map(id=>db.sessions.find(s=>s.sessionId===id)?.sessionNumber??id).sort((a,b)=>a-b).join('、'),(t.sessionIds||[]).length]))}`;}
 function capsule(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const d=capsuleAdmin?.raidId===r.raidId?capsuleAdmin:null;return `<h2>回憶與私人管理紀錄</h2>${raidPicker(r)}<p class="admin-warning">此區僅供指定管理者主動查閱，包含未解封回憶及私人 IP。勿公開或截圖分享私人資訊。</p>${form('capsuleLoad',hidden('raidId',r.raidId),'讀取本副本回憶（含封存）')}${d?`<p>${d.posts.length} 則回憶 · ${esc(d.status)}</p>${d.posts.map(m=>`<section class="panel"><h3>${esc(pname(m.playerId))} · ${esc(m.createdAt)}</h3><p>${esc(m.memoryId)}${m.parentId?' · 追加回顧':''}</p><p style="white-space:pre-wrap">${esc(m.content)}</p><p>${(m.videoLinks||[]).map(x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname)} ↗</a>`:''}catch{return ''}}).filter(Boolean).join(' · ')}</p>${Array.from({length:m.imageCount},(_,i)=>`<button type="button" class="button" data-admin-photo="${esc(m.memoryId)}" data-index="${i}">查看照片 ${i+1}</button>`).join('')}${form('capsuleEdit',hidden('memoryId',m.memoryId)+hidden('raidId',r.raidId)+hidden('playerId',m.playerId)+hidden('revision',m.revision)+area('content','修正文字',m.content)+select('category','分類',['','照片','影片','迷因','語錄','故事'],m.category)+select('sessionId','出團場次',[['','不指定'],...ss(r).map(s=>[s.sessionId,`第 ${s.sessionNumber} 場`])],m.sessionId)+area('videoLinks','相關連結（HTTPS，每行一個，最多5個）',(m.videoLinks||[]).join('\n')),'儲存修正（保留照片）')}${form('capsuleDelete',hidden('memoryId',m.memoryId)+hidden('raidId',r.raidId)+hidden('playerId',m.playerId)+hidden('revision',m.revision),'移除回憶')}</section>`).join('')}${form('capsuleAudit',hidden('raidId',r.raidId),'查閱90天內私人 IP 紀錄（含讚譽）')}${d.audit?`<h3>私人 IP 紀錄</h3>${d.audit.truncated?'<p>達本版1000筆查詢上限。</p>':''}${table(['時間','操作','玩家','IP（連線觀測值）','匿名/管理 UID','操作對象 ID'],d.audit.entries.map(x=>[x.createdAt,x.action,pname(x.playerId),x.ip||'未取得',x.uid,x.memoryId]))}`:''}`:''}`;}
-function kudos(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const d=kudosAdmin?.raidId===r.raidId?kudosAdmin:null;return `<h2>隊友讚譽管理</h2>${raidPicker(r)}<p class="small muted">管理者可以隱藏或恢復不當讚譽；保留授予紀錄，不改寫隊友原話。隱藏後不公開、不計入徽章數，仍保留去重資格。私人 IP 在回憶管理查閱。</p>${form('kudosLoad',hidden('raidId',r.raidId),'讀取本副本讚譽（含隱藏）')}${d?`<p>${d.entries.length} 筆紀錄${d.truncated?'（達1000筆顯示上限）':''}</p>${d.entries.map(k=>`<section class="panel"><h3>${esc(pname(k.senderId))} → ${esc(pname(k.receiverId))}</h3><p class="small muted">${esc(k.createdAt)} · ${k.published?'公開':'已隱藏'}</p><p>${k.customBadge?'自創：'+esc(k.customBadge.icon)+' '+esc(k.customBadge.name)+' — '+esc(k.customBadge.description):(k.badgeIds||[]).map(id=>esc(k.badgeSnapshots?.[id]?.nameZh||db.badgeDefinitions.find(b=>b.badgeId===id)?.nameZh||id)).join('、')}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(k.message||'未附留言')}</p>${k.customBadge?form('badgeCustomEdit',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId)+select('icon','圖示',iconChoices(k.customBadge),k.customBadge.icon)+input('name','徽章名稱',k.customBadge.name,'text','required maxlength="40"')+area('description','徽章意義',k.customBadge.description)+appearanceFields(k.customBadge,true),'管理者修正自創徽章'):''}${form(k.published?'kudosHide':'kudosRestore',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId),k.published?'隱藏讚譽':'恢復公開')}</section>`).join('')}`:''}`;}
+function kudos(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const d=kudosAdmin?.raidId===r.raidId?kudosAdmin:null;return `<h2>隊友讚譽管理</h2>${raidPicker(r)}<p class="small muted">管理者可以隱藏或恢復不當讚譽；保留授予紀錄，不改寫隊友原話。隱藏後不公開、不計入徽章數，仍保留去重資格。私人 IP 在回憶管理查閱。</p>${form('kudosLoad',hidden('raidId',r.raidId),'讀取本副本讚譽（含隱藏）')}${d?`<p>${d.entries.length} 筆紀錄${d.truncated?'（達1000筆顯示上限）':''}</p>${d.entries.map(k=>`<section class="panel"><h3>${esc(pname(k.senderId))} → ${esc(pname(k.receiverId))}</h3><p class="small muted">${esc(k.createdAt)} · ${k.published?'公開':'已隱藏'}</p><p>${k.customBadge?'自創：'+esc(k.customBadge.icon)+' '+esc(k.customBadge.name)+' — '+esc(k.customBadge.description):(k.badgeIds||[]).map(id=>esc(k.badgeSnapshots?.[id]?.nameZh||db.badgeDefinitions.find(b=>b.badgeId===id)?.nameZh||id)).join('、')}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(k.message||'未附留言')}</p>${k.customBadge?form('badgeCustomEdit',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId)+studio(k.customBadge,db.badgeIcons,'correction'),'管理者修正自創徽章'):''}${form(k.published?'kudosHide':'kudosRestore',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId),k.published?'隱藏讚譽':'恢復公開')}</section>`).join('')}`:''}`;}
 const backupModes=[['check','僅檢查（不寫入）'],['missing','補充遺失資料（不覆蓋）'],['overlay','完整復原（覆蓋同 ID、不刪除額外資料）']];
 const backupLabels={players:'玩家',raids:'副本',raidMembers:'副本名單',sessions:'出團',collections:'收藏',badgeDefinitions:'徽章',badgeIcons:'徽章素材',memories:'回憶',kudos:'讚譽',portraitAssets:'肖像檔案資料'};
 const backupStatuses={added:'新增／缺少',identical:'相同',conflict:'內容不同',missing:'圖片缺少'};
@@ -91,7 +99,58 @@ participantModule.addEventListener('drop',e=>{if(draggedParticipant)e.preventDef
 participantModule.addEventListener('dragend',()=>{draggedParticipant?.classList.remove('participant-dragging');draggedParticipant=null;});
 participantModule.addEventListener('keydown',e=>{const grip=e.target.closest('.participant-grip');if(!grip||busy||!['ArrowUp','ArrowDown'].includes(e.key))return;const row=grip.closest('[data-participant-row]'),other=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;if(!other?.matches('[data-participant-row]'))return;e.preventDefault();row.parentElement.insertBefore(row,e.key==='ArrowUp'?other:other.nextSibling);grip.focus();});
 $('#module').addEventListener('click',e=>{if(e.target.closest('[data-backup-redownload]')&&!busy&&authorized&&backupSafety)downloadBackup(backupSafety);});
-for(const event of ['input','change'])$('#module').addEventListener(event,e=>{const form=e.target.closest('[data-action=badge]');if(form){if(e.target.name==='scope'&&!form.elements.editExisting.value){const a=appearance({icon:form.elements.icon.value},e.target.value);for(const k of ['frame','frameColor','iconColor','baseColor'])form.elements[k].value=a[k];}const f=Object.fromEntries(new FormData(form));const b=previewBadgeForm(f);form.querySelector('[data-badge-live-preview]').innerHTML=badgePreview(b);}});
+bindStudio($('#module'),()=>db?.badgeIcons||[]);
+const moduleRoot=$('#module');
+moduleRoot.addEventListener('input',e=>{const f=e.target.closest('[data-action=badge]');if(f)f.dataset.edited='yes';});
+moduleRoot.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-edit-badge]');if(!btn||busy)return;
+ if(btn.dataset.editBadge!==selection.badge){
+  if($('[data-action=badge]')?.dataset.edited==='yes'&&!confirm('切換徽章會捨棄尚未儲存的修改，是否繼續？'))return;
+  selection.badge=btn.dataset.editBadge;render();
+ }
+ $('#editing-badge').focus({preventScroll:true});$('#editing-badge').scrollIntoView({block:'start'});
+});
+let dragging=null;
+async function reorder(from,to){
+ if(busy||!authorized||from===to||from<0||to<0)return;
+ const order=[...db.badgeDefinitions].sort(badgeOrder);
+ if(from>=order.length||to>=order.length)return;
+ const [item]=order.splice(from,1);order.splice(to,0,item);
+ const status=$('[data-order-status]'),shelf=$('[data-shelf]'),tiles=new Map([...shelf.children].map(t=>[t.dataset.tile,t]));
+ const snapshot=db;
+ lock(true);status.textContent='正在儲存排序…';
+ try{
+  const result=await cloud.capsuleCall('urcKudos',{action:'adminBadgeOrder',revision:snapshot.revision,ids:order.map(x=>x.badgeId)},true);
+  if(db!==snapshot||!authorized)return;
+  db.revision=result.revision;
+  order.forEach((b,i)=>{b.sortOrder=i+1;shelf.append(tiles.get(b.badgeId));});
+  const f=$('[data-action=badge]');f.elements.sortOrder.value=order.find(x=>x.badgeId===selection.badge)?.sortOrder??order.length+1;
+  status.textContent='排序已儲存。';msg(status.textContent);
+ }catch(err){status.textContent='未確認儲存，畫面保留原順序。請重新讀取確認。'+err.message;msg(status.textContent,true);}
+ finally{lock(false);tiles.get(item.badgeId)?.querySelector('.badge-grip')?.focus({preventScroll:true});}
+}
+moduleRoot.addEventListener('keydown',e=>{
+ const grip=e.target.closest('.badge-grip');if(!grip||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+ e.preventDefault();const tile=grip.closest('[data-tile]'),i=[...tile.parentElement.children].indexOf(tile);reorder(i,i+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));
+});
+moduleRoot.addEventListener('pointerdown',e=>{
+ const grip=e.target.closest('.badge-grip');if(!grip||busy||dragging||e.button!==0)return;
+ const tile=grip.closest('[data-tile]');grip.setPointerCapture(e.pointerId);
+ dragging={grip,tile,id:e.pointerId,tiles:[...tile.parentElement.children]};tile.classList.add('moving');
+});
+moduleRoot.addEventListener('pointermove',e=>{
+ if(!dragging||dragging.id!==e.pointerId)return;
+ const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]');
+ dragging.tiles.forEach(t=>t.classList.toggle('drop-here',t===tile));
+});
+function endDrag(e){
+ if(!dragging||dragging.id!==e.pointerId)return;
+ const {tile,tiles}=dragging;dragging=null;
+ tiles.forEach(t=>t.classList.remove('moving','drop-here'));
+ if(e.type==='pointerup')reorder(tiles.indexOf(tile),tiles.indexOf(document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-tile]')));
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])moduleRoot.addEventListener(event,endDrag);
+
 $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!authorized||!db)return;let a=e.target.dataset.action;if(!a)return;let f=Object.fromEntries(new FormData(e.target));e.target.querySelectorAll('input[type=checkbox]').forEach(x=>f[x.name]=x.checked);if(a==='confirmClearLineup'){f.clearIndices=Object.keys(f).filter(k=>/^cl\d+$/.test(k)&&f[k]===true).map(k=>Number(k.slice(2)));}if(a==='session'){f.participants=readParticipantRows(e.target);}
  if(a.startsWith('backup')){lock(true);let committed=false;try{
   const call=d=>cloud.capsuleCall('urcBackup',d,true),progress=t=>msg(t);
@@ -133,7 +192,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v020b8');
+ cloud=await import('./firebase-cloud.js?v=v020b8h1');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

@@ -8,3 +8,16 @@
 
 /* Beta.7 archive tools, keep the existing administrative visual language. */
 .backup-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}.backup-cards>.panel,.backup-admin>.panel{min-width:0;margin-bottom:14px}.backup-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.backup-stat{border:1px solid var(--line,#46534d);border-radius:8px;padding:12px;display:grid;gap:5px;text-align:center}.backup-stat strong{font-size:1.5rem;color:var(--gold,#c6a66b)}.backup-stat span{font-size:.8rem}.backup-table{overflow:auto;max-height:360px;margin:8px 0;overflow-wrap:anywhere}.backup-admin details{margin:10px 0}.backup-admin summary{cursor:pointer}.backup-admin input[type=file]{max-width:100%}@media(max-width:680px){.backup-cards{grid-template-columns:1fr}.backup-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.badge-head{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+.badge-head h2{margin:0}
+[data-shelf] .admin-badge-tile{position:relative;padding:0;display:block;min-width:0}
+[data-shelf] button{background:transparent;color:inherit;cursor:pointer;border:0;font:inherit}
+[data-shelf] [data-edit-badge]{display:grid;width:100%;height:100%;align-content:start;justify-items:center;gap:5px;padding:20px 5px 12px;border-radius:10px;overflow-wrap:anywhere}
+[data-shelf] [data-edit-badge]:is([aria-pressed=true],:hover){background:#c6a66b12;box-shadow:inset 0 0 0 1px var(--gold)}
+[data-shelf] .badge-grip{position:absolute;right:0;top:0;padding:0 6px;font-size:21px;line-height:32px;min-width:32px;color:#a3b7bd;touch-action:none;cursor:grab;user-select:none;z-index:1}
+[data-shelf] .moving{opacity:.55}
+[data-shelf] .drop-here{outline:2px dashed var(--gold)}
+#editing-badge{scroll-margin-top:95px}
+.studio-tools{margin:20px 0}
+.studio-tools summary{cursor:pointer;color:var(--gold)}
