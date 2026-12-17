@@ -12,7 +12,7 @@ export function appearance(b={},scope=b.scope||'universal'){
 export function safePath(s){return typeof s==='string'&&s.length<=2000&&/^\s*[Mm][0-9MmLlHhVvCcSsQqTtAaZz.,+eE\s-]+$/.test(s)&&!/[^\x20-\x7e\t\r\n]/.test(s);}
 export function iconOptions(assets=[]){return [...Object.entries(iconNames),...assets.filter(a=>safePath(a.path)&&/^svg-[a-z0-9_-]{1,40}$/.test(a.iconId)).map(a=>[a.iconId,a.name])];}
 export function badgeArt(icon,scope='universal',b={},assets=[]){
- if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=v020b9h2" alt="">';
+ if(scope==='team')return '<img class="badge-art team-sigil" src="assets/team-honor.svg?v=v020b9h3" alt="">';
  const token=icon==='星'?'✦':icon, a=appearance({...b,icon},scope), p=b.iconPath||assets.find(x=>x.iconId===token)?.path;
  const shape=Object.hasOwn(paths,token)?paths[token]:safePath(p)?'<path d="'+esc(p)+'"/>':null;
  if(!shape)return '<span class="legacy-glyph">'+esc(icon||'◇')+'</span>';

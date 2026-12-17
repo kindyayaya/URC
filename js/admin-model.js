@@ -42,6 +42,26 @@ export function clearProfileDefaults(db,p,clearDate){
 }
 // Resolve the typed player against the roster for this raid only.
 export function resolveSessionPlayer(db,rid,value){const name=text(value,100);if(!name)return null;const matches=db.players.filter(p=>[p.playerId,p.displayName,...(p.aliases||[])].some(v=>norm(v)===norm(name)));need(matches.length<=1,'玩家名稱對應多個帳號，請輸入永久代號');const p=matches[0],m=p&&lookup(db,'raidMembers',memberKey(rid,p.playerId));if(m&&(m.collectionEligible||m.status==='companion'))return {playerId:p.playerId,kind:m.collectionEligible?'固定團員':'協力夥伴'};return {name,kind:'其他'};}
+// Team completion is a separate event. Only the eight actual clearing
+// positions can establish the shared job snapshot, never attendance alone.
+export function firstParty(db,r){
+ if(r.firstPartyClear)return r.firstPartyClear;
+ if(!r.rosterConfirmed||r.status==='locked')return null;
+ const ids=new Set(roster(db,r.raidId).map(m=>m.playerId));
+ if(ids.size!==8)return null;
+ for(const s of db.sessions.filter(s=>s.raidId===r.raidId&&s.clearConfirmed===true&&s.date&&Number.isInteger(s.sessionNumber))
+  .sort((a,b)=>a.date.localeCompare(b.date)||a.sessionNumber-b.sessionNumber)){
+  const rows=s.clearParticipants;
+  if(!Array.isArray(rows)||rows.length!==8||!Array.isArray(s.participants))continue;
+  if(new Set(rows.map(x=>x.playerId)).size!==8||new Set(rows.map(x=>x.role)).size!==8)continue;
+  if(!rows.every(x=>ids.has(x.playerId)&&s.participants.some(y=>x.playerId===y.playerId&&x.job===y.job&&x.role===y.role)))continue;
+  try{for(const x of rows)roleJob(db,x.job,x.role);}catch{continue;}
+  return {sessionId:s.sessionId,sessionNumber:s.sessionNumber,date:s.date,
+   lineup:rows.map(({playerId,job,role})=>({playerId,job,role}))};
+ }
+ return null;
+}
+
 export function plan(db,action,f){
  let out=[];const put=(n,k,data)=>out.push(change(db,n,k,data));
  switch(action){
@@ -80,7 +100,12 @@ export function plan(db,action,f){
   const r=raid(db,f.raidId),s=need(session(db,r.raidId,f.clearSession),'找不到場次');need(r.status!=='locked'&&r.rosterConfirmed&&s.date&&Array.isArray(s.participants),'請先確認正式名單、日期及出席配置');need(f.confirm===true,'請確認實際通關配置');
   const indices=f.clearIndices||[];need(indices.length>0&&indices.length<=8&&indices.every(i=>Number.isInteger(i)&&i>=0&&i<s.participants.length),'請選擇實際通關人員及職業');const parts=indices.map(i=>s.participants[i]);need(new Set(parts.map(x=>x.playerId)).size===parts.length&&new Set(parts.map(x=>x.role)).size===parts.length,'通關配置每位玩家及每個職位只能出現一次');for(const x of parts){roleJob(db,x.job,x.role);need(lookup(db,'raidMembers',memberKey(r.raidId,x.playerId)),'通關者未列入副本名單');}
   for(const c of db.collections.filter(c=>c.raidId===r.raidId)){for(const j of [c.firstClear,...(c.jobClears||[])]){if(j.clearSession===s.sessionNumber)need(parts.some(x=>x.playerId===c.playerId&&x.job===j.job&&x.role===j.role),'不得移除既有通關收藏所使用的配置');if(j.clearSession>s.sessionNumber&&parts.some(x=>x.playerId===c.playerId&&(j===c.firstClear||x.job===j.job)))need(false,'此配置早於已保存的初通關或職業收藏，請先人工確認歷史');}}
-  put('sessions',s.sessionId,{clearConfirmed:true,clearParticipants:parts});const patch={},ms=roster(db,r.raidId);if(parts.some(x=>ms.some(m=>m.playerId===x.playerId))&&(!r.firstClearDate||s.date<r.firstClearDate||(s.date===r.firstClearDate&&s.sessionNumber<(r.firstClearSession??Infinity))))Object.assign(patch,{firstClearDate:s.date,firstClearSession:s.sessionNumber});if(r.status!=='cleared'&&ms.length&&ms.every(m=>coll(db,r.raidId,m.playerId))){const latest=ms.map(m=>coll(db,r.raidId,m.playerId).firstClear).sort((a,b)=>b.clearDate.localeCompare(a.clearDate)||b.clearSession-a.clearSession)[0];Object.assign(patch,{status:'cleared',teamClearDate:latest.clearDate,teamClearSession:latest.clearSession});}if(Object.keys(patch).length)put('raids',r.raidId,patch);break;
+  const saved=firstParty(db,r);
+  if(saved?.sessionId===s.sessionId)need(saved.lineup.every(x=>parts.some(y=>x.playerId===y.playerId&&x.role===y.role&&x.job===y.job)),'首次全員同場通關的職業與職位已固定');
+  const lineup={clearConfirmed:true,clearParticipants:parts};
+  const award=saved||firstParty({...db,sessions:db.sessions.map(x=>x===s?{...s,...lineup}:x)},r);
+  put('sessions',s.sessionId,lineup);
+  const patch=award&&!r.firstPartyClear?{firstPartyClear:award}:{},ms=roster(db,r.raidId);if(parts.some(x=>ms.some(m=>m.playerId===x.playerId))&&(!r.firstClearDate||s.date<r.firstClearDate||(s.date===r.firstClearDate&&s.sessionNumber<(r.firstClearSession??Infinity))))Object.assign(patch,{firstClearDate:s.date,firstClearSession:s.sessionNumber});if(r.status!=='cleared'&&ms.length&&ms.every(m=>coll(db,r.raidId,m.playerId))){const latest=ms.map(m=>coll(db,r.raidId,m.playerId).firstClear).sort((a,b)=>b.clearDate.localeCompare(a.clearDate)||b.clearSession-a.clearSession)[0];Object.assign(patch,{status:'cleared',teamClearDate:latest.clearDate,teamClearSession:latest.clearSession});}if(Object.keys(patch).length)put('raids',r.raidId,patch);break;
  }
  case 'firstClear':{
   const {r,p,n,d,record}=clearData(db,f);mutableRaid(r);const m=lookup(db,'raidMembers',memberKey(r.raidId,p.playerId));need(m?.collectionEligible&&p.memberType==='member','只有指定固團收藏成員可登錄初通關');need(!coll(db,r.raidId,p.playerId),'已存在個人收藏，請使用職業追加');
@@ -109,7 +134,17 @@ export function plan(db,action,f){
   const k=id(f.badgeId),old=lookup(db,'badgeDefinitions',k);need(!!old===!!f.editExisting,'徽章代號已使用或已不存在，請重新選擇');need(['universal','raid'].includes(f.scope),'徽章適用範圍錯誤');const rid=f.scope==='raid'?raid(db,f.raidId).raidId:null;if(old)need(old.scope===f.scope&&(old.raidId??null)===rid,'既有徽章不可變更適用範圍，請新增徽章');put('badgeDefinitions',k,{badgeId:k,nameZh:required(f.nameZh,'請輸入徽章名稱'),nameEn:text(f.nameEn),description:text(f.description,2000),category:text(f.category),icon:text(f.icon,48)||'◇',scope:f.scope,raidId:rid,sortOrder:num(f.sortOrder,0,9999),active:!!f.active});break;
  }
  default:throw Error('未知管理操作');
- }return out;
+ }
+ // Preserve a previously verified historical party before roster changes.
+ if(action==='roster'||action==='confirmRoster'){
+  const r=raid(db,f.raidId),win=firstParty(db,action==='confirmRoster'?{...r,rosterConfirmed:true}:r);
+  if(win&&!r.firstPartyClear){
+   const existing=out.find(x=>x.name==='raids'&&x.id===r.raidId);
+   if(existing)existing.data.firstPartyClear=win;
+   else put('raids',r.raidId,{firstPartyClear:win});
+  }
+ }
+ return out;
 }
 
 // Batch import is a pure preview: no network writes until the owner confirms.

@@ -313,3 +313,8 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
  .job.lit.job-first,.job-first::after,.job-awaken,.job-gild{animation:none}
  .job-flare{display:none}
 }
+
+/* A party milestone may also be a newly acquired team job. */
+.job.lit.job-first.job-gild{animation:urc-gild 1.3s ease-out var(--job-delay) both}
+#details .clear-ritual[data-static="true"],#details .clear-ritual[data-static="true"] *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.job.lit.job-first.job-gild{animation:none}}
