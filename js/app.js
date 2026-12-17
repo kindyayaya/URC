@@ -1,5 +1,5 @@
-import {badgeArt as drawBadge,studio,bindStudio,refreshStudio} from './badge-art.js?v=v020b9';
-import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=v020b9';
+import {badgeArt as drawBadge,studio,bindStudio,refreshStudio} from './badge-art.js?v=v020b9h2';
+import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=v020b9h2';
 import {jobName} from './job-names.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,7 +218,7 @@ function personalKudos(pid,rid){const html=badgeDisplay(pid,rid);return html?sec
 function applyContext(p){const kind=p?(p.playerId===active?'self':'other'):'team';if(document.body)document.body.dataset.context=kind;const labels={team:'團隊收藏',self:'我的收藏',other:'隊友收藏'};const bar=$('#contextbar');if(bar)bar.innerHTML=`<span class="context-dot"></span><strong>${labels[kind]}</strong>${p?' · '+esc(p.displayName):''}${kind==='other'&&playerBy(active)?.memberType==='member'?`<a href="${url(active)}">返回我的收藏 ›</a>`:''}`;const navlinks=$('#nav').querySelectorAll?.('a')||[];navlinks.forEach((a,i)=>{if((kind==='team'&&i===0)||(kind==='self'&&i===1))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 
 function configureAccess(me){const signed=!!me;$('#login-fields').hidden=signed;$('#player-input').disabled=signed;$('#player-password').disabled=signed;$('#login-submit').hidden=signed;$('#login-submit').disabled=signed;$('#logout').hidden=!signed;$('#change-password').hidden=!cloudEnabled||!signed;$('#access-title').textContent=signed?playerLabel(me):'冒險者入口';$('#access-hint').hidden=signed;}
-function nav(){let me=playerBy(active);const brandZh=$('#brand-zh');if(brandZh)brandZh.hidden=false;alignBrandGlyphs();$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me?`<a class="button" href="${url(me.playerId)}">${me.memberType==='companion'?'我的協力紀念':'我的收藏'}</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'冒險者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'V0.2.0 BETA.9 ｜ Firestore 已連線 · 登入驗證失敗，請重新登入': 'V0.2.0 BETA.9 ｜ Firestore 正式資料'+(cloudUID?' · 冒險者已登入':'')):'V0.2.0 BETA.9 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.2.0-beta.9</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{configureAccess(me);$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#player-password').value='';$('#access-form').dispatchEvent(new Event('urc:clean'));$('#access').showModal();(me?$('#logout'):$('#player-input')).focus()})}
+function nav(){let me=playerBy(active);const brandZh=$('#brand-zh');if(brandZh)brandZh.hidden=false;alignBrandGlyphs();$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me?`<a class="button" href="${url(me.playerId)}">${me.memberType==='companion'?'我的協力紀念':'我的收藏'}</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'冒險者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'V0.2.0 BETA.9h2 ｜ Firestore 已連線 · 登入驗證失敗，請重新登入': 'V0.2.0 BETA.9h2 ｜ Firestore 正式資料'+(cloudUID?' · 冒險者已登入':'')):'V0.2.0 BETA.9h2 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.2.0-beta.9h2</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{configureAccess(me);$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#player-password').value='';$('#access-form').dispatchEvent(new Event('urc:clean'));$('#access').showModal();(me?$('#logout'):$('#player-input')).focus()})}
 // Fold verified team records and self-reported dates for display only.
 // Keep claim, serial number and certificate logic on official collections.
 function jobBook(p,r){
@@ -246,10 +246,87 @@ function jobCard(r,p){
  const meta=c?date(c.firstClear.clearDate)+' · '+c.collectionId:team.size?'已確認固團通關':open?'自主通關':edit?'點選已通關的職業':'尚未點亮';
  return `<${tag} class="raid-card ${open?'':'locked'}" ${attr} style="--accent:${accent(r)}"><div class="art">${art?`<img src="${art}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:crest(r)}</div>${status(team.size?'cleared':open?'progressing':'locked',label)}<div class="body"><h3>${esc(r.raidId)}</h3><strong>${esc(r.nameZh)}</strong><div class="english">${esc(r.nameEn)}</div><div class="meta">${esc(meta)}</div></div></${tag}>`;
 }
+// One-shot feedback belongs to the owner. Never derive a celebration from
+// a date edit, a replayed certificate, or an ordinary page refresh.
+const fxKey=(pid,rid)=>key+'.job-fx.v1.'+JSON.stringify([pid,rid]);
+function queueSelfJobs(pid,rid,changes,lit){
+ const jobs=changes.filter(x=>x.action==='save'&&!lit.has(x.job)).map(x=>x.job);
+ if(!jobs.length)return;
+ try{sessionStorage.setItem(fxKey(pid,rid),JSON.stringify({at:Date.now(),jobs}));}catch{}
+}
+function takeSelfJobs(pid,rid){
+ try{
+  const k=fxKey(pid,rid),v=JSON.parse(sessionStorage.getItem(k));
+  sessionStorage.removeItem(k);
+  if(Array.isArray(v?.jobs)&&Date.now()-v.at<120000)return v.jobs;
+ }catch{}
+ return [];
+}
+function teamDelta(p,r,opening){
+ const rid=r.raidId,pid=p.playerId,k=fxKey(pid,rid);
+ const c=collection(pid,rid);
+ const jobs=c?[...jobBook(p,r).team.keys()].filter(j=>j!==c.firstClear.job):[];
+ try{
+  const seen=JSON.parse(localStorage.getItem(k));
+  // Baseline existing certificates. Pending additional jobs play on first view.
+  if(!Array.isArray(seen)){
+   const official=new Set((c?.jobClears||[]).map(j=>j.job));
+   const baseline=jobs.filter(j=>official.has(j));
+   localStorage.setItem(k,JSON.stringify(baseline));
+   return opening?jobs.filter(j=>!official.has(j)):[];
+  }
+  const fresh=jobs.filter(j=>!seen.includes(j));
+  if(opening&&!fresh.length&&seen.length!==jobs.length)localStorage.setItem(k,JSON.stringify(jobs));
+  return opening?fresh:[];
+ }catch{return [];}
+}
+function runJobEffects(){
+ const {p,r}=view;
+ if(!active||!ownJobs(playerBy(active)))return;
+ if(!p||!r||p.playerId!==active){
+  if(!r)for(const raid of db.raids)teamDelta(playerBy(active),raid,false);
+  return;
+ }
+ const dlg=$('#details');
+ if(dlg.open){dlg.addEventListener('close',runJobEffects,{once:true});return;}
+ const self=takeSelfJobs(active,r.raidId),team=teamDelta(p,r,true);
+ if(!self.length&&!team.length)return;
+ const tiles=Array.from(document.querySelectorAll('#app .job.lit[data-job]'));
+ const selected=tiles.filter(el=>!el.classList.contains('job-first')&&
+  (el.classList.contains('job-team')?team:self).includes(el.dataset.job));
+ if(!selected.length)return;
+ if(team.length){
+  try{localStorage.setItem(fxKey(active,r.raidId),JSON.stringify(tiles.filter(el=>el.classList.contains('job-team')&&!el.classList.contains('job-first')).map(el=>el.dataset.job)));}catch{}
+ }
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const first=selected[0],box=first.getBoundingClientRect();
+ if(box.top<80||box.bottom>window.innerHeight-40)first.scrollIntoView({block:'center',behavior:'instant'});
+ selected.forEach((tile,i)=>{
+  const gold=tile.classList.contains('job-team');
+  const delay=i*Math.min(210,1500/Math.max(1,selected.length-1));
+  tile.style.setProperty('--job-delay',delay+'ms');
+  const layer=document.createElement('span');
+  layer.className='job-flare';layer.setAttribute('aria-hidden','true');
+  if(gold)layer.innerHTML='<svg width="100%" height="100%"><rect x="0" y="0" width="100%" height="100%" rx="4" pathLength="100"/></svg>';
+  else for(let n=0;n<12;n++){
+   const spark=document.createElement('i'),a=n*Math.PI/6;
+   spark.style.setProperty('--dx',Math.cos(a)*(n%2?42:49)+'px');
+   spark.style.setProperty('--dy',Math.sin(a)*(n%2?32:39)+'px');
+   layer.append(spark);
+  }
+  tile.append(layer);
+  const cls=gold?'job-gild':'job-awaken';
+  tile.classList.add(cls);
+  setTimeout(()=>{tile.classList.remove(cls);layer.remove();tile.style.removeProperty('--job-delay');},delay+1450);
+ });
+}
+
 function jobTile(p,r,j,book,c){
  const t=book.team.get(j),lit=book.lit.has(j);
- const label=t?(c.firstClear?.job===j?'固團初通關':'固團通關'):lit?'自主通關':'尚未點亮';
- return `<button type="button" class="job ${lit?'lit':''} ${t?'job-team':''} ${c.firstClear?.job===j?'job-first':''}" ${lit||ownJobs(p)?'data-job="'+esc(j)+'"':'disabled'} data-player="${esc(p.playerId)}" data-raid="${esc(r.raidId)}" title="${label}" aria-label="${esc(jobName(j))} ${label}"><span class="diamond">${c.firstClear?.job===j?'✦':'◆'}</span>${esc(jobName(j))}</button>`;
+ const source=t?(c.firstClear?.job===j?'固團初通關':'固團通關'):lit?'自主通關':'尚未點亮';
+ const clearDate=(t||book.self.get(j))?.clearDate;
+ const label=(/^\d{4}-\d{2}-\d{2}$/.test(clearDate)?clearDate.replaceAll('-',''):'')+source;
+ return `<button type="button" class="job ${lit?'lit':''} ${t?'job-team':''} ${c.firstClear?.job===j?'job-first':''}" ${lit||ownJobs(p)?'data-job="'+esc(j)+'"':'disabled'} data-player="${esc(p.playerId)}" data-raid="${esc(r.raidId)}" title="${label}" aria-label="${esc(jobName(j))} ${label}"><span class="diamond">◆</span>${esc(jobName(j))}</button>`;
 }
 function jobForm(p,r,j){
  if(!p||!r)return;
@@ -289,6 +366,7 @@ function jobForm(p,r,j){
    }else Object.assign(p,await cloud.capsuleCall('urcJobCollection',{playerId:pid,raidId:rid,revision:rev,changes}));
    if(!form.isConnected||active!==pid){render();return;}
    $('#details').close();
+   queueSelfJobs(pid,rid,changes,lit);
    if(!j)location.href=url(pid,rid);
    else if(!jobBook(p,r).lit.size&&!c)location.href=url(pid);
    else render();
@@ -317,7 +395,7 @@ document.addEventListener('click',e=>{
 });
 
 function card(r,p){if(p)return jobCard(r,p);let c=p&&collection(p.playerId,r.raidId),locked=r.status==='locked',s=c?'cleared':r.status,label=c?'PERSONAL CLEAR':r.status==='cleared'&&p?'TEAM CLEAR':stateEn[r.status];let dest=c||(p&&memberFor(p.playerId,r.raidId))||(p&&p.playerId===active&&db.raidMembers.some(m=>m.raidId===r.raidId&&m.playerId===p.playerId&&m.status==='companion'))?url(p.playerId,r.raidId):url(null,r.raidId);const meta=c?date(c.firstClear.clearDate)+' · '+c.collectionId:r.status==='cleared'?date(r.teamClearDate):r.firstClearDate?'初通關 '+date(r.firstClearDate):r.status==='progressing'?'攻略開始 '+date(r.startDate):'尚未解鎖';let art=imageSrc(r.coverImage);return `<${locked?'div':'a'} class="raid-card ${locked?'locked':''}" ${locked?'aria-disabled="true"':`href="${dest}"`} style="--accent:${accent(r)}"><div class="art">${art?`<img src="${art}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:crest(r)}</div>${status(s,label)}<div class="body"><h3>${esc(r.raidId)}</h3><strong>${esc(r.nameZh)}</strong><div class="english">${esc(r.nameEn)}</div><div class="meta">${esc(meta)}</div></div></${locked?'div':'a'}>`}
-function home(p){const books=p?db.raids.map(r=>jobBook(p,r)):[],unlocked=books.filter(b=>b.lit.size).length;let completed=db.raids.filter(r=>r.status==='cleared').length,opened=db.raids.filter(r=>r.status!=='locked').length,cs=p?db.collections.filter(c=>c.playerId===p.playerId):db.collections,latest=[...cs].sort((a,b)=>String(b.firstClear.clearDate).localeCompare(String(a.firstClear.clearDate)))[0];return `<div class="hero ${p?'profile-hero':''}"><div>${p?`<span class="eyebrow">${p.playerId===active?'MY ULTIMATE COLLECTION':'ADVENTURER ARCHIVE'}</span>`:''}<h1>${p?esc(p.displayName)+' 的收藏館':'Ultimate Raid Collection'}</h1><p class="tagline">Every Clear Has a Story.</p>${p?'<p class="muted">收藏每一次通關當下的自己。</p>':''}${p?`<p class="small muted">個人收藏 ${unlocked} / ${db.raids.length}</p>`:''}</div>${p?profilePhoto(p,latest):`<img class="hero-art" src="assets/crest.svg" alt="URC 品牌徽記">`}</div>${stats(p?[[unlocked,'個人已解鎖收藏'],[books.reduce((n,b)=>n+b.lit.size,0),'職業收藏']]:[[completed,'團隊已通關'],[opened-completed,'攻略中副本'],[db.sessions.length,'已登錄出團次數']])}${section('THE COLLECTION','絕本收藏',`<div class="cards">${[...db.raids].sort(sortRaids).map(r=>card(r,p)).join('')}</div>`,`<span class="small muted">${db.raids.length} 件收藏</span>`)}${p?personalKudos(p.playerId):''}`}
+function home(p){const books=p?db.raids.map(r=>jobBook(p,r)):[],unlocked=books.filter(b=>b.lit.size).length;let completed=db.raids.filter(r=>r.status==='cleared').length,opened=db.raids.filter(r=>r.status!=='locked').length,cs=p?db.collections.filter(c=>c.playerId===p.playerId):db.collections,latest=[...cs].sort((a,b)=>String(b.firstClear.clearDate).localeCompare(String(a.firstClear.clearDate)))[0];return `<div class="hero ${p?'profile-hero':''}"><div>${p?`<span class="eyebrow">${p.playerId===active?'MY ULTIMATE COLLECTION':'ADVENTURER ARCHIVE'}</span>`:''}<h1>${p?esc(p.displayName)+' 的收藏館':'Ultimate Raid Collection'}</h1><p class="tagline">Every Clear Has a Story.</p>${p?`<p class="small muted">個人收藏 ${unlocked} / ${db.raids.length}</p>`:''}</div>${p?profilePhoto(p,latest):`<img class="hero-art" src="assets/crest.svg" alt="URC 品牌徽記">`}</div>${stats(p?[[unlocked,'個人已解鎖收藏'],[books.reduce((n,b)=>n+b.lit.size,0),'職業收藏']]:[[completed,'團隊已通關'],[opened-completed,'攻略中副本'],[db.sessions.length,'已登錄出團次數']])}${section('THE COLLECTION','絕本收藏',`<div class="cards">${[...db.raids].sort(sortRaids).map(r=>card(r,p)).join('')}</div>`,`<span class="small muted">${db.raids.length} 件收藏</span>`)}${p?personalKudos(p.playerId):''}`}
 function rosterHtml(r){let members=roster(r.raidId);if(!r.rosterConfirmed&&!members.length)return `<div class="notice">正式收藏名單待提供。已知原始隊伍為 ${r.reportedPartySize??'—'} 人，但不將路人或未確認團員列入收藏名單。</div>${empty('尚未建立個人收藏資料。')}`;return `<div class="member-grid">${members.map(m=>{let p=playerBy(m.playerId),c=collection(m.playerId,r.raidId);return `<a class="member" href="${url(m.playerId,r.raidId)}" aria-label="${esc(playerLabel(p)+(c?'的通關紀念頁':'的收藏館，尚未通關'))}">${avatar(p,c)}<div><strong>${esc(playerLabel(p))}</strong><p class="meta">${c?esc(jobName(c.firstClear.job)+' · '+c.firstClear.role):'尚未解鎖'}</p><span class="small muted">${c?date(c.firstClear.clearDate):''}</span></div></a>`}).join('')}</div>`}
 function timeline(r){let arr=sessions(r.raidId).filter(s=>!milestonesOnly||s.isMilestone);let prev=false;return `<div class="tabs" role="group" aria-label="出團顯示方式"><button class="tab ${milestonesOnly?'active':''}" data-timeline="milestone" aria-pressed="${milestonesOnly}">重要里程碑</button><button class="tab ${!milestonesOnly?'active':''}" data-timeline="all" aria-pressed="${!milestonesOnly}">完整出團紀錄</button></div><ol class="timeline" tabindex="0" aria-label="出團歷程，可捲動閱讀">${arr.map(s=>{let after=r.firstClearSession&&s.sessionNumber>r.firstClearSession;let title=(!prev&&after)?'<div class="chapter">CHAPTER II｜共同完成收藏／後續紀錄</div>':'';prev=prev||after;let count=memoryCount(r.raidId,s.sessionId);return `<li class="${s.isMilestone?'milestone':''}">${title}<button class="session-button" data-session="${esc(s.sessionId)}"><div class="session-line"><strong>第 ${s.sessionNumber} 次出團${s.progress?'｜'+esc(s.progress):''}</strong><span>${date(s.date)}</span></div><span class="meta">${count} 則回憶${(s.guestParticipants||[]).map(x=>`<p>${esc(x.name)} · ${esc(x.role)} · ${esc(jobName(x.job))} · 其他</p>`).join('')}${sessionVideos(s).length?` · ${sessionVideos(s).length} 部錄影`:""} · 查看當日紀錄 ›</span></button></li>`}).join('')||empty('尚無出團紀錄')}</ol>`}
 function attendanceLabel(m){if(!m.sessionId)return '';const s=db.sessions.find(s=>s.sessionId===m.sessionId);if(!Array.isArray(s?.participants))return ' · 出席待確認';const parts=s.participants.filter(p=>p.playerId===m.playerId);return parts.length?' · 當日出席（'+esc([...new Set(parts.map(p=>jobName(p.job)+' '+p.role))].join('、'))+'）':' · 當日未出席';}
@@ -383,7 +461,7 @@ if(cloudEnabled){document.addEventListener('click',async e=>{const t=e.target.cl
  document.addEventListener('submit',async e=>{if(e.target.id!=='claim-form')return;e.preventDefault();if(claimBusy)return;const form=e.target,a=form.dataset,button=form.querySelector('button'),msg=form.querySelector('#claim-result'),r=raidBy(a.raid),pid=active;claimBusy=true;button.disabled=true;let saved=false;try{msg.textContent='確認資格及收藏編號中…';const had=!!collection(pid,a.raid);const out=await cloud.capsuleCall('urcClaimClear',{raidId:a.raid,playerId:pid,sessionId:a.session,job:a.job});saved=true;const c={...collection(pid,a.raid),raidId:a.raid,collectionId:out.collectionId,firstClear:out.firstClear};if($('#details').open)detail(out.alreadyClaimed?'已領取':'榮譽已解鎖',honor(r,c,out.record,!had));try{db=await cloud.loadArchive();render();const rr=raidBy(r.raidId),cc=collection(pid,r.raidId)||c;if($('#details').open&&$('#detail-body .honor-reveal')){if(cc.portraitDisplay?.version&&!$('#detail-body .urc-portrait-image')){const photo=$('#detail-body .award-photo');if(photo){const layout=layoutFor(cc.portraitDisplay.width,cc.portraitDisplay.height);photo.dataset.layout=layout;photo.closest('.award-certificate').dataset.layout=layout;photo.innerHTML=portraitImage(playerBy(pid),cc);bindAwardPhoto(photo.closest('.clear-ritual'));hydratePortraits($('#detail-body'),d=>cloud.capsuleCall('urcPortrait',d));}}}if(view.r&&!view.p)await refreshCapsule();}catch(err){$('#detail-body').insertAdjacentHTML('beforeend','<p class="notice">領取已成功，請重新整理頁面查看最新資料。</p>');}}catch(err){msg.textContent=(saved?'已領取，請重新整理。':'未確認領取：'+err.message+'；可重新整理確認。');}finally{claimBusy=false;button.disabled=false;}});}
 function errorPage(t,detail,back){return `<div class="error-page"><span class="eyebrow">ARCHIVE NOTICE</span><h1>${esc(t)}</h1><p class="muted">${esc(detail)}</p><div class="actions" style="justify-content:center">${back?`<a class="button" href="${back}">查看副本紀念頁</a>`:''}<a class="button primary" href="${url(null,null,true)}">返回紀念館</a></div></div>`}
 function companionHome(p,r=null){const jobs=r?'':section('JOB COLLECTION','職業收藏',`<div class="cards">${[...db.raids].sort(sortRaids).map(x=>jobCard(x,p)).join('')}</div>`);const own=p.playerId===active&&eligible(p),rs=db.raids.filter(x=>x.status!=='locked'&&db.raidMembers.some(m=>m.raidId===x.raidId&&m.playerId===p.playerId&&m.status==='companion'));if(r&&(!own||!rs.includes(r)))return errorPage('個人收藏尚未解鎖','該玩家尚無此副本的個人通關紀錄。',url(null,r.raidId));return `<div class="breadcrumbs">${homeLink()} <span>›</span> ${r?`<a href="${url(p.playerId)}">我的協力紀念</a> <span>›</span> ${esc(r.raidId)}`:esc(p.displayName)}</div><div class="panel"><span class="eyebrow">COMPANION ARCHIVE</span><h1>${esc(p.displayName)} · 協力紀念</h1><p class="muted">協力夥伴不列入正式收藏名額，沒有永久通關收藏編號。</p>${!own?'':r?`<h2>${esc(r.nameZh)}</h2><div class="actions"><a class="button" href="${url(p.playerId)}">我的協力紀念</a><a class="button" href="${url(null,r.raidId)}">團隊紀念頁</a>${ceremonyButton(r,true)}</div>`:rs.map(x=>`<div class="actions"><a class="button" href="${url(p.playerId,x.raidId)}">${esc(x.raidId)} · ${esc(x.nameZh)}</a></div>`).join('')}</div>${jobs}`;}
-function render(){nav();let rp=params.get('raid'),pp=params.get('player'),r=rp&&raidBy(rp.toUpperCase()),p=pp&&playerBy(pp.toLowerCase());let html;if(rp&&!r)html=errorPage('找不到副本','請確認副本識別碼。');else if(pp&&!p)html=errorPage('找不到玩家','此玩家尚未建立，請確認永久代號。');else if(r&&r.status==='locked'&&(!p||!jobBook(p,r).lit.size))html=errorPage('收藏尚未解鎖','此副本尚未開始攻略。');else if(p&&r){let c=collection(p.playerId,r.raidId);html=c||jobBook(p,r).lit.size||memberFor(p.playerId,r.raidId)?personal(p,r,c):p.playerId===active&&db.raidMembers.some(m=>m.raidId===r.raidId&&m.playerId===p.playerId&&m.status==='companion')?companionHome(p,r):errorPage('個人收藏尚未解鎖','該玩家尚無此副本的個人通關紀錄。',url(null,r.raidId))}else if(r)html=raidPage(r);else if(p)html=p.memberType==='member'||db.collections.some(c=>c.playerId===p.playerId)?home(p):companionHome(p);else {let me=params.get('view')==='guest'?null:playerBy(active);html=me&&(me.memberType==='member'||db.collections.some(c=>c.playerId===me.playerId))?home(me):home(null)}applyContext(p||(!rp&&!pp&&params.get('view')!=='guest'&&(playerBy(active)?.memberType==='member'||db.collections.some(c=>c.playerId===active))?playerBy(active):null));$('#app').innerHTML=html;document.title=(p?playerLabel(p)+' · ':'')+(r?r.raidId+' · ':'')+'Ultimate Raid Collection';view={r,p};highlightReceived(p||(!r&&params.get('view')!=='guest'?playerBy(active):null),r);bindPortraitLayout($('#app'));if(cloudEnabled){hydratePortraits($('#app'),d=>cloud.capsuleCall('urcPortrait',d));hydrateMemoryPhotos($('#app'));}}
+function render(){nav();let rp=params.get('raid'),pp=params.get('player'),r=rp&&raidBy(rp.toUpperCase()),p=pp&&playerBy(pp.toLowerCase());let html;if(rp&&!r)html=errorPage('找不到副本','請確認副本識別碼。');else if(pp&&!p)html=errorPage('找不到玩家','此玩家尚未建立，請確認永久代號。');else if(r&&r.status==='locked'&&(!p||!jobBook(p,r).lit.size))html=errorPage('收藏尚未解鎖','此副本尚未開始攻略。');else if(p&&r){let c=collection(p.playerId,r.raidId);html=c||jobBook(p,r).lit.size||memberFor(p.playerId,r.raidId)?personal(p,r,c):p.playerId===active&&db.raidMembers.some(m=>m.raidId===r.raidId&&m.playerId===p.playerId&&m.status==='companion')?companionHome(p,r):errorPage('個人收藏尚未解鎖','該玩家尚無此副本的個人通關紀錄。',url(null,r.raidId))}else if(r)html=raidPage(r);else if(p)html=p.memberType==='member'||db.collections.some(c=>c.playerId===p.playerId)?home(p):companionHome(p);else {let me=params.get('view')==='guest'?null:playerBy(active);html=me&&(me.memberType==='member'||db.collections.some(c=>c.playerId===me.playerId))?home(me):home(null)}applyContext(p||(!rp&&!pp&&params.get('view')!=='guest'&&(playerBy(active)?.memberType==='member'||db.collections.some(c=>c.playerId===active))?playerBy(active):null));$('#app').innerHTML=html;document.title=(p?playerLabel(p)+' · ':'')+(r?r.raidId+' · ':'')+'Ultimate Raid Collection';view={r,p};runJobEffects();highlightReceived(p||(!r&&params.get('view')!=='guest'?playerBy(active):null),r);bindPortraitLayout($('#app'));if(cloudEnabled){hydratePortraits($('#app'),d=>cloud.capsuleCall('urcPortrait',d));hydrateMemoryPhotos($('#app'));}}
 function detail(title,body){disposePhotoDraft();cancelAnimationFrame(awardFrameId);const dialog=$('#details'),container=$('#detail-body');container.innerHTML=`<button type="button" class="close" data-close aria-label="關閉">×</button><h2 id="detail-title">${esc(title)}</h2>${body}`;const award=container.querySelector('[data-award]');dialog.style.opacity='';dialog.classList.toggle('award-modal',!!award);dialog.dataset.awardType=award?.dataset.award||'';if(!dialog.open)dialog.showModal();if(cloudEnabled&&cloud)hydratePortraits(container,d=>cloud.capsuleCall('urcPortrait',d));hydrateMemoryPhotos(container);if(award){bindAwardPhoto(award);startAward(preparingRitual);}}
 
 function sessionDetail(id){let s=db.sessions.find(x=>x.sessionId===id),r=s&&raidBy(s.raidId);if(!s||!r)return;let all=mems(r.raidId).filter(m=>m.sessionId===id),visible=cloudEnabled?all:r.status==='cleared'?all:all.filter(m=>m.playerId===active);detail(`第 ${s.sessionNumber} 次出團`, `<p class="muted">${date(s.date)} · ${esc(s.progress||'攻略進度未提供')}</p>${s.strategy?`<p class="small muted">攻略方式：${esc(s.strategy)}</p>`:''}<h3>當日出團配置</h3>${s.participants?.length?s.participants.map(x=>`<p>${esc(playerLabel(playerBy(x.playerId)))} · ${esc(x.role)} · ${esc(jobName(x.job))}</p>`).join(''):empty('參與名單尚待補充。')}${sessionVideos(s).length?`<h3 style="margin-top:14px">當日出團錄影</h3>${sessionVideos(s).join("")}`:""}<h3 style="margin-top:14px">當日回憶（${memoryCount(r.raidId,id)}）</h3>${(cloudEnabled?capsuleData?.status!=='cleared':r.status!=='cleared')?'<p class="small muted">全員通關後解封；目前僅顯示自己的投稿。</p>':''}${memoryRows(visible,r,r.status==='cleared',false)}`)}
@@ -479,7 +557,7 @@ async function compressPhoto(file){if(file.size>20*1024*1024)throw Error('原始
 if(cloudEnabled){$('#details').addEventListener('close',()=>{if(!$('#details').open)disposePhotoDraft();});document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||capsuleBusy)return;const a=t.dataset;if('capsuleRefresh'in a){await refreshCapsule();return;}if('capsuleImage'in a){if(a.photoState==='ready')showGalleryPhoto(t.querySelector('img'));else queueGalleryPhoto(t);return;}if('capsuleNew'in a){capsuleForm('create');return;}const id=a.capsuleEdit||a.capsuleAppend||a.capsuleDelete;if(!id)return;const m=capsuleData?.posts.find(x=>x.memoryId===id);if(!m)return;if(a.capsuleEdit){capsuleForm('edit',m);return;}if(a.capsuleAppend){capsuleForm('append',m);return;}if(!confirm('確定刪除此封存回憶？此操作會記錄管理用 IP。'))return;capsuleBusy=true;try{await cloud.capsuleCall('urcCapsuleWrite',{action:'delete',raidId:m.raidId,playerId:active,memoryId:id,revision:m.revision,consent:true});if($('#details').open)$('#details').close();await refreshCapsule();}catch(err){alert('未完成：'+err.message);}finally{capsuleBusy=false;}});
  document.addEventListener('submit',async e=>{if(e.target.id!=='capsule-form')return;e.preventDefault();if(capsuleBusy)return;const form=e.target,f=new FormData(form),mode=form.dataset.mode,m=capsuleData?.posts.find(x=>x.memoryId===form.dataset.id),result=$('#capsule-result'),button=form.querySelector('button[type=submit]');capsuleBusy=true;button.disabled=true;try{result.textContent='處理照片及儲存中…';const files=photoDraft?.form===form?photoDraft.entries.map(x=>x.file):[];if(files.length>5)throw Error('最多5張照片');const images=[];for(const file of files)images.push(await compressPhoto(file));const data={action:mode,raidId:view.r.raidId,playerId:active,requestId:form.dataset.requestId||(form.dataset.requestId=crypto.randomUUID()),memoryId:m?.memoryId||null,parentId:m?.memoryId||null,revision:m?.revision||0,sessionId:f.get('sessionId'),content:f.get('content'),category:mode==='edit'?(m?.category||''):'',videoLinks:String(f.get('videos')||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),images,replaceImages:files.length>0||f.has('replaceImages'),consent:f.has('consent')};await cloud.capsuleCall('urcCapsuleWrite',data);rememberConsent();$('#details').close();await refreshCapsule();}catch(err){result.textContent='未確認儲存：'+err.message+'；若連線中斷請先重新讀取，避免重複投稿。';}finally{capsuleBusy=false;button.disabled=false;}});}
 async function init(){try{
- if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=v020b9');db=await cloud.loadArchive()}
+ if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=v020b9h2');db=await cloud.loadArchive()}
  else {let res=await fetch(`data/${demo?'demo':'archive'}.json`,{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);db=await res.json()}
  if(demo)for(const p of db.players){try{const rows=JSON.parse(localStorage.getItem(key+'.jobs.'+p.playerId));if(Array.isArray(rows))p.selfJobClears=rows;}catch{}}
  if(db.schemaVersion!==1)throw Error('資料格式不相容');let id=getStore();active=playerBy(id)?.playerId||null;
@@ -487,7 +565,7 @@ async function init(){try{
  render();
  maybeTeamRitual();
  if(cloudEnabled&&view.r&&!view.p&&view.r.status!=='locked')await refreshCapsule();
- }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.2.0-beta.9 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
+ }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.2.0-beta.9h2 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-portrait-edit]');if(!b)return;const t=JSON.parse(b.dataset.portraitEdit);if(t.playerId!==active||!eligible(playerBy(active)))return;if(!cloudEnabled){alert('肖像正式上傳需連接 Firebase；示範模式不寫入資料。');return;}if(!cloudUID){alert('請先登入冒險者帳號。');return;}const menu=b.closest('.portrait-menu');const current=b.closest('.portrait, .profile-portrait')?.querySelector('img.urc-portrait-image');if(menu)menu.open=false;openPortraitEditor({target:t,player:playerBy(t.playerId),collections:[...db.collections,...db.raidMembers.filter(m=>m.collectionEligible).map(m=>({...m,preclear:true}))],call:d=>cloud.capsuleCall('urcPortrait',d),currentSrc:current?.getAttribute('src')||'',onSaved:async()=>{db=await cloud.loadArchive();render();}});});
 // The native details summary works with keyboard and touch; close on outside click or Escape.
 document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.portrait-menu[open]'))if(!menu.contains(e.target))menu.open=false;});

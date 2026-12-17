@@ -270,3 +270,46 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 .job-date input[type=date]{width:auto;max-width:100%;min-height:42px;color-scheme:dark}
 .job-editor [role=alert]{color:#f7cd91}
 .job-editor[data-busy] .actions{pointer-events:none;opacity:.6}
+
+/* Job collection — leave spacing, glyphs and wrapping unchanged. */
+.job.lit.job-team{
+ background:linear-gradient(140deg,#477c6d,#1c3d3d);
+ border-color:#e4bb70;box-shadow:0 0 10px #e9be6550,inset 0 0 9px #e4bb7020
+}
+.job.lit.job-first{
+ background:linear-gradient(140deg,#70572e,#302513);
+ color:#ffe6aa;outline:1px solid #e4bb70;outline-offset:2px;
+ animation:urc-gold-breath 3.4s ease-in-out infinite
+}
+.job.lit.job-first .diamond{color:#ffdf92}
+.job-first::after{
+ content:"✦";position:absolute;right:-6px;top:-10px;line-height:1;
+ font-size:18px;color:#fff0bb;text-shadow:0 0 8px #ffdf82;
+ pointer-events:none;animation:urc-gold-star 3.4s ease-in-out infinite
+}
+@keyframes urc-gold-breath{
+ 0%,100%{box-shadow:0 0 6px #e9be6530,inset 0 0 8px #efc46d15}
+ 50%{box-shadow:0 0 18px #e9be6580,inset 0 0 15px #efc46d35}
+}
+@keyframes urc-gold-star{0%,100%{opacity:.5;transform:scale(.78)}50%{opacity:1;transform:scale(1.12)}}
+.job-awaken,.job-gild{z-index:2;overflow:visible}
+.job-flare,.job-flare svg,.job-flare i{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.job-awaken{animation:urc-awaken .85s ease-out var(--job-delay) both}
+.job-awaken .job-flare{border-radius:4px;border:1px solid #dcfff3;animation:urc-wave .85s ease-out var(--job-delay) both}
+.job-awaken .job-flare i{inset:50% auto auto 50%;width:3px;height:3px;background:#dffff8;border-radius:50%;box-shadow:0 0 5px #a2efdf;animation:urc-spark .76s ease-out var(--job-delay) both}
+@keyframes urc-awaken{
+ 0%{background:#101a20;color:#77858c;border-color:#ffffff23;filter:brightness(.65)}
+ 35%{filter:brightness(1.85);box-shadow:0 0 23px #b6ffdc}
+ 100%{filter:brightness(1)}
+}
+@keyframes urc-wave{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+@keyframes urc-spark{0%{opacity:0}28%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.2)}}
+.job-gild{animation:urc-gild 1.3s ease-out var(--job-delay) both}
+.job-gild .job-flare svg rect{fill:none;stroke:#ffe19c;stroke-width:2;stroke-dasharray:100;filter:drop-shadow(0 0 3px #ffcb61);animation:urc-trace 1.25s ease-in-out var(--job-delay) both}
+@keyframes urc-trace{0%{stroke-dashoffset:100}65%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes urc-gild{0%{border-color:#a3c9ac;box-shadow:none}30%{transform:scale(1.2)}55%{transform:scale(1.2);box-shadow:0 0 24px #f3ca7a;filter:brightness(1.55)}100%{transform:scale(1);filter:brightness(1)}}
+.job:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+ .job.lit.job-first,.job-first::after,.job-awaken,.job-gild{animation:none}
+ .job-flare{display:none}
+}
