@@ -370,3 +370,5 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 .archive-picker-name{min-width:0;overflow-wrap:anywhere;display:grid;gap:0}
 #archive-picker-menu .empty{margin:0;text-align:center;padding:10px;font-size:.9rem}
 @media(max-width:480px){#archive-picker-button{gap:5px}.archive-picker-chevron{width:6px;height:6px}}
+
+.memory-byline a.memory-session-video{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
