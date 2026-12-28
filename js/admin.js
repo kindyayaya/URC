@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b11h3';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b11h3';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b11h3';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b11h4';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b11h4';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b11h4';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b11h3';
+import {evidence,firstParty,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b11h4';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
@@ -122,6 +122,7 @@ $('#reload').onclick=async()=>{if(busy||!authorized)return;lock(true);try{await 
 $('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup')refreshExport();}});
 $('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
 $('#module').addEventListener('click',async e=>{if(busy)return;const add=e.target.closest('[data-add-participant]'),remove=e.target.closest('[data-remove-participant]'),del=e.target.closest('[data-delete-session]');if(remove){remove.closest('.participant').remove();return;}if(add){const f=add.closest('form'),used=new Set([...f.querySelectorAll('.participant input[name^=p]')].map(x=>Number(x.name.slice(1))));const n=Array.from({length:32},(_,i)=>i).find(i=>!used.has(i));if(n===undefined){msg('最多32筆配置',true);return;}add.parentElement.insertAdjacentHTML('beforebegin',participantRow(n,null,currRaid().raidId));return;}if(del&&authorized){if(!confirm('確認刪除此場次？有回憶或通關紀錄時會拒絕刪除，不會刪除任何玩家資料。'))return;lock(true);try{await cloud.capsuleCall('urcDeleteSession',{contract:'CORE-1',raidId:currRaid().raidId,sessionId:del.dataset.deleteSession,revision:db.revision},true);delete selection.session;await reload();msg('已刪除場次');}catch(err){msg('刪除未完成：'+err.message,true);}finally{lock(false);}}});
+$('#module').addEventListener('input',e=>{if(e.target.closest('[data-participant-row]')&&String(e.target.value??'').trim()){const u=e.target.closest('form')?.elements.unknown;if(u)u.checked=false;}});
 $('#module').addEventListener('input',e=>{const el=e.target;if(!el.matches('.participant input[name^=p]'))return;try{el.parentElement.querySelector('[data-player-kind]').textContent=resolveSessionPlayer(db,currRaid().raidId,participantValue(el))?.kind||'';}catch(err){el.parentElement.querySelector('[data-player-kind]').textContent=err.message;}});
 
 $('#module').addEventListener('change',e=>{const el=e.target;if(!el.matches('.participant input[name^=p]'))return;try{const who=resolveSessionPlayer(db,currRaid().raidId,participantValue(el));if(who?.playerId){const changed=el.dataset.originalId!==who.playerId;if(changed){const prior=previousPlayerParticipation(db,currRaid().raidId,who.playerId,el.closest('form').elements.sessionNumber.value),row=el.closest('[data-participant-row]');row.querySelector('select[name^=j]').value=prior?.job||'';row.querySelector('select[name^=r]').value=prior?.role||'';}el.value=pname(who.playerId);el.dataset.originalId=who.playerId;el.dataset.originalLabel=el.value;}else{if(el.dataset.originalId){const row=el.closest('[data-participant-row]');for(const x of row.querySelectorAll('select'))x.value='';}delete el.dataset.originalId;delete el.dataset.originalLabel;}}catch{}});
@@ -301,7 +302,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v020b11h3');
+ cloud=await import('./firebase-cloud.js?v=v020b11h4');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}
