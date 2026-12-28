@@ -344,3 +344,17 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 .capsule-session-row{align-items:start}
 .capsule-session-row>label{display:grid;gap:5px;min-width:0;margin:0}
 .capsule-session-row select,.capsule-session-row [data-new-number] input{box-sizing:border-box;width:100%;height:44px;min-height:44px;margin:0}
+/* Capsule session row right slot is unified: the number field (new session)
+   and the session video button (existing session) occupy the same position,
+   aligned with the session select box. */
+.capsule-session-videos{grid-column:2;grid-row:1;align-content:end;justify-items:stretch}
+.capsule-session-videos .button{width:100%;height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+@media(max-width:560px){
+ .capsule-session-videos{grid-column:1;grid-row:auto}
+}
+.capsule-session-row>label:first-child{grid-column:1;grid-row:1}
+.capsule-session-row>[data-new-number]{grid-column:2;grid-row:1}
+.capsule-session-videos{align-self:end}
+@media(max-width:560px){
+ .capsule-session-row>label:first-child,.capsule-session-row>[data-new-number]{grid-column:1;grid-row:auto}
+}
