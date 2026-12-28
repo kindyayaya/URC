@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b11h13';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b11h13';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b11h13';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v020b11h14';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v020b11h14';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v020b11h14';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b11h13';
+import {evidence,firstParty,firstPartyCandidate,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v020b11h14';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
@@ -54,15 +54,15 @@ function partyManagement(r){
  const win=firstParty(db,r);
  if(!win)return '';
  const candidates=db.sessions.filter(s=>s.raidId===r.raidId&&s.sessionId!==win.sessionId&&s.clearConfirmed)
-  .map(s=>firstParty({...db,sessions:[s]},{...r,firstPartyClear:null})).filter(w=>w&&w.lineup.every(x=>win.lineup.some(y=>x.playerId===y.playerId))).sort((a,b)=>a.sessionNumber-b.sessionNumber);
+  .map(s=>firstPartyCandidate({...db,sessions:[s]},r,win.lineup.map(x=>x.playerId))).filter(Boolean).sort((a,b)=>a.sessionNumber-b.sessionNumber);
  const history=(r.partyClearHistory||[]).slice().reverse();
  const panel=candidates.length?form('reassignParty',hidden('raidId',r.raidId)+hidden('previousSessionId',win.sessionId)+
-  `<label class="wide">改指定場次<select required name="sessionId"><option value="">選擇已確認的八人通關場次</option>${candidates.map(w=>`<option value="${esc(w.sessionId)}">${esc(partyTitle(w))}</option>`).join('')}</select></label>`+
-  check('confirm','確認同步變更八人的金色雙框與全員通關里程碑，保留原始證書及出團紀錄'),'核對並重新指定'):'<p>沒有其他符合條件的場次。</p>';
+  `<label class="wide">改指定場次<select required name="sessionId"><option value="">選擇原全員同場通關場次</option>${candidates.map(w=>`<option value="${esc(w.sessionId)}">${esc(partyTitle(w))}</option>`).join('')}</select></label>`+
+  check('confirm','確認同步變更全員的金色雙框與全員通關里程碑，保留原始證書及出團紀錄'),'核對並重新指定'):'<p>沒有其他符合條件的場次。</p>';
  return `<h3>全員通關 · ${esc(partyTitle(win))}</h3><details><summary>重新指定全員通關場次</summary>${panel}</details>
  ${history.length?`<details><summary>變更紀錄（${history.length}）</summary>${table(['操作時間（臺灣）','原場次','新場次'],history.map(h=>[new Date(h.changedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}),partyTitle(h.before),partyTitle(h.after)]))}</details>`:''}<hr>`;
 }
-function confirmedLineup(r,s){if(!s)return '';const win=firstParty(db,r);const parts=s.participants||[];if(!parts.length)return '<p class="notice">此場出席配置未知，可補齊出團管理或核對下方歷史補登。</p>';const checked=x=>(s.clearParticipants||[]).some(j=>j.playerId===x.playerId&&j.job===x.job&&j.role===x.role);return `<h3>確認實際通關配置</h3><p class="small">${win?'全員通關 · 第 '+esc(win.sessionNumber)+' 場 · '+esc(win.date)+'，金色雙框職業已固定。':'尚無全員通關紀錄。八名正式團員同場確認通關後，全員同時取得金色雙框。'}</p><p class="small muted">只勾選真正通關當下的配置（包含已登錄協力夥伴；野團不需填寫）。同場換職或替補請只選通關時的一位。確認後立即建立或追加合資格成員的正式收藏。</p>${form('confirmClearLineup',hidden('raidId',r.raidId)+hidden('clearSession',s.sessionNumber)+hidden('number',s.sessionNumber)+hidden('sessionNumber',s.sessionNumber)+parts.map((x,i)=>check('cl'+i,`${pname(x.playerId)} · ${jobName(x.job)} ${x.role}`,checked(x))).join('')+check('confirm','我確認本場成功通關，以上為實際通關配置'),s.clearConfirmed?'更新確認配置':'確認本場通關並建立收藏')}<p class="small muted">${s.clearConfirmed?'本場已確認':'本場尚未確認'} · 歷史收藏不會被覆寫。下方保留管理者補登入口。</p><hr>`;}
+function confirmedLineup(r,s){if(!s)return '';const win=firstParty(db,r);const parts=s.participants||[];if(!parts.length)return '<p class="notice">此場出席配置未知，可補齊出團管理或核對下方歷史補登。</p>';const checked=x=>(s.clearParticipants||[]).some(j=>j.playerId===x.playerId&&j.job===x.job&&j.role===x.role);return `<h3>確認實際通關配置</h3><p class="small">${win?'全員通關 · 第 '+esc(win.sessionNumber)+' 場 · '+esc(win.date)+'，金色雙框職業已固定。':'尚無全員通關紀錄。該副本全體正式團員同場確認通關後，全員同時取得金色雙框及並肩至終（協力夥伴不計入）。'}</p><p class="small muted">只勾選真正通關當下的配置（包含已登錄協力夥伴；野團不需填寫）。同場換職或替補請只選通關時的一位。確認後立即建立或追加合資格成員的正式收藏。</p>${form('confirmClearLineup',hidden('raidId',r.raidId)+hidden('clearSession',s.sessionNumber)+hidden('number',s.sessionNumber)+hidden('sessionNumber',s.sessionNumber)+parts.map((x,i)=>check('cl'+i,`${pname(x.playerId)} · ${jobName(x.job)} ${x.role}`,checked(x))).join('')+check('confirm','我確認本場成功通關，以上為實際通關配置'),s.clearConfirmed?'更新確認配置':'確認本場通關並建立收藏')}<p class="small muted">${s.clearConfirmed?'本場已確認':'本場尚未確認'} · 歷史收藏不會被覆寫。下方保留管理者補登入口。</p><hr>`;}
 function clears(){let r=currRaid(),p=currPlayer();if(!r)return '<p>請先建立副本。</p>';let c=p&&colls(r).find(x=>x.playerId===p.playerId),s=ss(r).find(x=>String(x.sessionNumber)===String(selection.clearSession))||ss(r).filter(x=>x.date).at(-1),part=s?.participants?.find(x=>x.playerId===p?.playerId);let defaults=p&&s?clearProfileDefaults(db,p,s.date):{};let field=p&&s?hidden('raidId',r.raidId)+hidden('playerId',p.playerId)+hidden('clearSession',s.sessionNumber)+hidden('number',s.sessionNumber)+hidden('sessionNumber',s.sessionNumber)+input('clearDate','通關日期（依場次）',s.date,'date','readonly')+select('job','通關職業',[['','請選擇'],...jobs()],part?.job||'','required')+select('role','通關職位',[['','請選擇'],...ROLES],part?.role||'','required')+(!c?input('characterName','當時角色名稱',defaults.characterName,'text','required')+input('server','伺服器（選填）',defaults.server)+input('portrait','角色肖像 HTTPS 網址','','url'):'')+(!Array.isArray(s.participants)?check('attest','確認為符合資格的固團出團（名單未知時必要）'):''):'';return `<h2>個人及團隊通關</h2>${raidPicker(r)}${p?picker('player','選擇玩家',playerOptions(),p.playerId):'<p>請先新增玩家。</p>'}${s?picker('clearSession','通關場次',ss(r).map(x=>[x.sessionNumber,`第 ${x.sessionNumber} 場 · ${x.date||'日期待補'}`]),s.sessionNumber):'<p>請先建立出團紀錄。</p>'}${confirmedLineup(r,s)}${issuance(r,s)}${field?`<h3>${c?'追加職業收藏 · '+esc(c.collectionId):'首次個人通關'}</h3>${form(c?'jobClear':'firstClear',field,c?'追加職業':'登錄初通關並產生收藏編號')}`:''}<p class="small muted">角色名稱與伺服器依玩家設定或歷史通關資料預填，可在登錄前修改；未知伺服器留空。首次通關固定角色、職業、職位及編號。追加不同職業只點亮新職業，不另產生編號。</p>${table(['永久 ID','證書／舊編號','玩家','初通關','職業'],colls(r).map(c=>[c.collectionId,[c.certificate?.certificateNo,c.certificate?.legacyCertificateNo].filter(Boolean).join(' ／ ')||'—',pname(c.playerId),c.firstClear.clearDate,(c.jobClears||[]).map(j=>jobName(j.job)).join('、')]))}<hr>${partyManagement(r)}<h3>團隊通關</h3><p>${r.rosterConfirmed?'正式名單已確認':'正式名單待確認'} · ${raidMembers(r).filter(m=>m.collectionEligible&&colls(r).some(c=>c.playerId===m.playerId)).length} / ${raidMembers(r).filter(m=>m.collectionEligible).length} 位完成</p>${r.status==='cleared'?`<p>已${teamDateLabel(r)}：${esc(r.teamClearDate)} · 第 ${esc(r.teamClearSession)} 場</p>`:'全體正式團員通關後自動完成。'}`;}
 function collections(){let c=db.collections.find(x=>x.collectionId===selection.collection)||db.collections[0];return `<h2>個人收藏展示內容</h2>${c?picker('collection','選擇收藏',db.collections.map(x=>[x.collectionId,`${x.collectionId} · ${pname(x.playerId)}`]),c.collectionId)+`<p class="admin-warning">初通關快照及收藏編號固定：${esc(c.collectionId)} · ${esc(c.firstClear.characterName)} · ${esc(jobName(c.firstClear.job))} · ${esc(c.firstClear.clearDate)}</p>`+form('collectionDetails',hidden('collectionId',c.collectionId)+input('clearVideo','通關影片 HTTPS 網址',linkVal(c.clearVideo),'url')+input('personalDays','個人攻略天數（選填）',c.personalDays,'number','min="0"')+input('personalSessionCount','初通關前出團次數（選填）',c.personalSessionCount,'number','min="0"')+area('gallery','照片 HTTPS 網址（每行一個）',strLines(c.gallery))+area('quotes','個人語錄（每行一則）',strLines(c.quotes)),'儲存展示內容'):'<p>尚無個人收藏，請先登錄初通關。</p>'}`;}
 const badgePreview=b=>badgeArt(b.icon,b.scope||'universal',b,db.badgeIcons||[]);
@@ -129,7 +129,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v020b11h13');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v020b11h14');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -359,14 +359,14 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
  if(a==='reassignParty'){
   const {before,after}=changes[0].data.partyClearHistory.at(-1);
   const lines=after.lineup.map(x=>pname(x.playerId)+'　'+jobName(before.lineup.find(y=>y.playerId===x.playerId)?.job||'')+' → '+jobName(x.job));
-  if(!confirm(['重新指定全員通關場次？',partyTitle(before)+' → '+partyTitle(after),...lines,'八人的金色雙框與時間軸會一起更新，並留下變更紀錄。'].join('\n')))return;
+  if(!confirm(['重新指定全員通關場次？',partyTitle(before)+' → '+partyTitle(after),...lines,'全員的金色雙框與時間軸會一起更新，並留下變更紀錄。'].join('\n')))return;
  }
  let id=a==='raid'?f.raidId:changes[0].id;if(['firstClear','teamClear','deleteTest','confirmRoster'].includes(a)&&!confirm(a==='firstClear'?'確認登錄首次通關並建立永久收藏？':a==='teamClear'?'確認團隊通關？此操作鎖定正式收藏名單。':a==='deleteTest'?'確定刪除暫時測試玩家？':'確認正式收藏名單？'))return;
  lock(true);let committed=false;try{const saved=await cloud.commitAdminChanges(db.revision,a,f,requestFor(e.target,f),db.restoreGeneration);id=saved.id;committed=true;if(['firstClear','jobClear','confirmClearLineup'].includes(a)){deferred.clear();selection.clearSession=f.clearSession;}if(a==='player')selection.editPlayer=f.playerId;if(a==='raid')selection.editRaid=f.raidId;if(a==='session')selection.session=id;if(a==='badge')selection.badge=id;if(a==='deleteTest')delete selection.editPlayer;await reload();$('#core-issue')?.scrollIntoView({block:'nearest'});msg('儲存成功：'+id+(a==='firstClear'?'（永久收藏編號）':''));}catch(err){msg((committed?'已寫入，但重新讀取失敗；請按重新讀取資料，不要重複提交。':'未儲存，請確認規則或重新讀取資料：')+err.message,true);if(committed){db=null;$('#workspace').hidden=true;}}finally{lock(false)}
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v020b11h13');
+ cloud=await import('./firebase-cloud.js?v=v020b11h14');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

@@ -44,24 +44,31 @@ export function clearProfileDefaults(db,p,clearDate){
 }
 // Resolve the typed player against the roster for this raid only.
 export function resolveSessionPlayer(db,rid,value){const name=text(value,100);if(!name)return null;const matches=db.players.filter(p=>[p.playerId,p.displayName,...(p.aliases||[])].some(v=>norm(v)===norm(name)));need(matches.length<=1,'玩家名稱對應多個帳號，請輸入永久代號');const p=matches[0],m=p&&lookup(db,'raidMembers',memberKey(rid,p.playerId));if(p&&m&&(p.active===false||m.active===false||['former','disabled','inactive'].includes(m.status)))return {playerId:p.playerId,kind:'已停用或退出'};if(p&&!m&&p.active!==false)return {playerId:p.playerId,kind:'已登錄・儲存時加入協力夥伴'};if(m&&p.active!==false&&m.active!==false&&!['former','disabled','inactive'].includes(m.status)&&(m.collectionEligible||m.status==='companion'))return {playerId:p.playerId,kind:m.collectionEligible?'正式團員':'協力夥伴'};return {name,kind:'其他'};}
-// Team completion is a separate event. Only the eight actual clearing
-// positions can establish the shared job snapshot, never attendance alone.
-export function firstParty(db,r){
- if(r.firstPartyClear)return r.firstPartyClear;
+// Team completion and the same-session award are separate events.
+// New awards require every official member, not a fixed eight formal members.
+// Qualified snapshots exclude companions; actual confirmed rows remain mandatory.
+export function firstPartyCandidate(db,r,memberIds=roster(db,r.raidId).map(m=>m.playerId)){
  if(!r.rosterConfirmed||r.status==='locked')return null;
- const ids=new Set(roster(db,r.raidId).map(m=>m.playerId));
- 
+ const ids=new Set(memberIds);
+ if(!ids.size||ids.size>ROLES.length||ids.size!==memberIds.length)return null;
+ const sameRow=(x,y)=>x.playerId===y.playerId&&x.job===y.job&&x.role===y.role;
  for(const s of db.sessions.filter(s=>s.raidId===r.raidId&&s.clearConfirmed===true&&s.date&&Number.isInteger(s.sessionNumber))
   .sort((a,b)=>a.date.localeCompare(b.date)||a.sessionNumber-b.sessionNumber)){
-  const rows=s.qualifiedClearParticipants??(db.coreContractVersion?[]:s.clearParticipants);
-  if(!Array.isArray(rows)||rows.length!==8||!Array.isArray(s.participants))continue;
-  if(new Set(rows.map(x=>x.playerId)).size!==8||new Set(rows.map(x=>x.role)).size!==8)continue;
-  if(!rows.every(x=>(s.qualifiedClearParticipants||ids.has(x.playerId))&&s.participants.some(y=>x.playerId===y.playerId&&x.job===y.job&&x.role===y.role)))continue;
-  try{for(const x of rows)roleJob(db,x.job,x.role);}catch{continue;}
+  const actual=s.clearParticipants;
+  if(!Array.isArray(actual)||!actual.length||actual.length>ROLES.length||!Array.isArray(s.participants))continue;
+  if(new Set(actual.map(x=>x.playerId)).size!==actual.length||new Set(actual.map(x=>x.role)).size!==actual.length)continue;
+  const rows=s.qualifiedClearParticipants??(db.coreContractVersion?[]:actual.filter(x=>ids.has(x.playerId)));
+  if(!Array.isArray(rows)||rows.length!==ids.size||new Set(rows.map(x=>x.playerId)).size!==ids.size)continue;
+  if(!rows.every(x=>ids.has(x.playerId)&&actual.some(y=>sameRow(x,y))&&s.participants.some(y=>sameRow(x,y))))continue;
+  try{for(const x of actual)roleJob(db,x.job,x.role);}catch{continue;}
   return {sessionId:s.sessionId,sessionNumber:s.sessionNumber,date:s.date,
    lineup:rows.map(({playerId,job,role})=>({playerId,job,role}))};
  }
  return null;
+}
+export function firstParty(db,r){
+ // CORE awards are saved by an explicit confirmation, never inferred on page load.
+ return r.firstPartyClear||(!db.coreContractVersion?firstPartyCandidate(db,r):null);
 }
 
 export function plan(db,action,f){
@@ -107,8 +114,8 @@ export function plan(db,action,f){
   const r=raid(db,f.raidId),before=firstParty(db,r);
   need(f.confirm===true,'請勾選確認重新指定全員通關場次');
   need(before&&before.sessionId===f.previousSessionId,'原全員通關場次已變更，請重新載入');
-  const after=firstParty({...db,sessions:db.sessions.filter(s=>s.sessionId===f.sessionId)},{...r,firstPartyClear:null});
-  need(after&&after.sessionId!==before.sessionId&&after.lineup.every(x=>before.lineup.some(y=>x.playerId===y.playerId)),'請選擇另一場已確認八位正式團員同場通關的紀錄');
+  const after=firstPartyCandidate({...db,sessions:db.sessions.filter(s=>s.sessionId===f.sessionId)},r,before.lineup.map(x=>x.playerId));
+  need(after&&after.sessionId!==before.sessionId,'請選擇原全員通關成員共同確認通關的另一場紀錄');
   const entry={before,after,changedAt:new Date().toISOString()};
   put('raids',r.raidId,{firstPartyClear:after,partyReplaySuppressed:true,partyClearHistory:[...(r.partyClearHistory||[]),entry]});
   break;
@@ -178,8 +185,8 @@ export function plan(db,action,f){
   put('sessions',s.sessionId,lineup);
   const patch={};
   if(q.length&&(!r.firstClearDate||s.date<r.firstClearDate||s.date===r.firstClearDate&&s.sessionNumber<r.firstClearSession))Object.assign(patch,{firstClearDate:s.date,firstClearSession:s.sessionNumber});
-  const win=firstParty({...db,sessions:[{...s,...lineup}]},r);
-  if(win&&!r.firstPartyClear)Object.assign(patch,{firstPartyClear:win,partyEventId:fresh(db)});
+  const win=!r.firstPartyClear&&firstPartyCandidate({...db,sessions:[{...s,...lineup}]},r);
+  if(win)Object.assign(patch,{firstPartyClear:win,partyEventId:fresh(db),partyReplaySuppressed:false});
   if(Object.keys(patch).length)put('raids',r.raidId,patch);
   break;
  }
