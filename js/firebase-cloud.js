@@ -5,7 +5,19 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
-const version='0.2.0-beta.11h21';
+const version='0.2.0-beta.11h27';
+// Compatibility for the two approved historical Chinese raid labels.
+ // Reads expose the new display labels without silently modifying Firestore.
+ // A later custom name chosen by the administrator is preserved.
+function currentRaidLabels(raids){
+ return raids.map(r=>{
+  const old=String(r.nameZh??'').replace(/\s+/g,'');
+  const name=r.raidId==='UWU'&&old==='絕神兵破壞作戰'?'絕 神兵破壞作戰':
+   r.raidId==='TEA'&&['絕亞歷山大','絕亞歷山大討伐戰','絕亞歷山大殲滅戰'].includes(old)?'絕 亞歷山大殲滅戰':r.nameZh;
+  return name===r.nameZh?r:{...r,nameZh:name};
+ });
+}
+
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
@@ -22,7 +34,7 @@ export async function loadArchive(){
  const data={schemaVersion:1,restoreGeneration:m.restoreGeneration??0,coreContractVersion:m.coreContractVersion,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...Object.fromEntries(entries)};
  // A corrupted core dataset must not silently turn into an empty site.
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
- return data;
+ return {...data,raids:currentRaidLabels(data.raids)};
 }
 export async function adventurerLogin(playerId,password,remember=true){
  main??=make('urc-collector');await main.auth.authStateReady();
@@ -80,7 +92,8 @@ export async function loadAdminArchive(){
  const entries=await Promise.all(core.map(async name=>[name,(await getDocsFromServer(collection(admin.store,name))).docs.map(d=>d.data())]));
  const after=await getDocFromServer(ref),revision=before.data().adminRevision??0;
  if(!after.exists()||(after.data().adminRevision??0)!==revision)throw Error('資料剛被更新，請重新載入');
- return {schemaVersion:1,restoreGeneration:before.data().restoreGeneration??0,coreContractVersion:before.data().coreContractVersion,jobGroups:before.data().jobGroups,revision,...Object.fromEntries(entries)};
+ const data={schemaVersion:1,restoreGeneration:before.data().restoreGeneration??0,coreContractVersion:before.data().coreContractVersion,jobGroups:before.data().jobGroups,revision,...Object.fromEntries(entries)};
+ return {...data,raids:currentRaidLabels(data.raids)};
 }
 export async function commitAdminChanges(revision,action,form,requestId,restoreGeneration){
  return capsuleCall('urcCoreAdmin',{revision,action,form,requestId,restoreGeneration:restoreGeneration??0,contract:'CORE-1'},true);

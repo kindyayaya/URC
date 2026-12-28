@@ -98,7 +98,22 @@ export function plan(db,action,f){
   const k=id(f.playerId),old=lookup(db,'players',k);need(!!old===!!f.editExisting,'永久代號已使用或已不存在，請重新選擇');const name=required(f.displayName,'請輸入玩家 ID',80),aliases=lines(f.aliases).map(x=>text(x,80));need(aliases.length<=20,'別名最多 20 個');need(new Set([name,...aliases].map(norm)).size===aliases.length+1,'玩家名稱或別名重複');
   need(!db.players.some(p=>p.playerId!==k&&([p.displayName,...(p.aliases||[])].some(a=>[name,...aliases].map(norm).includes(norm(a)))||p.urlAliases?.includes(k))),'玩家名稱、別名或永久代號已使用');
   need(['member','companion'].includes(f.memberType),'身分類型錯誤');
-  put('players',k,{playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,joinedAt:old?.joinedAt??date(f.joinedAt),...(f.characterName===undefined?{}:{characterName:text(f.characterName,100)||null}),...(f.server===undefined?{}:{server:text(f.server,100)||null})});break;
+  const update={playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,joinedAt:old?.joinedAt??date(f.joinedAt),...(f.characterName===undefined?{}:{characterName:text(f.characterName,100)||null}),...(f.server===undefined?{}:{server:text(f.server,100)||null})};
+  put('players',k,update);
+  // Saving an existing active member (including a previously saved identity)
+  // also completes every provable same-session companion promotion. The
+  // per-raid roster remains unchanged when that evidence does not exist.
+  if(old&&update.memberType==='member'&&update.active){
+   const p={...old,...update},projected={...db,players:db.players.map(x=>x.playerId===k?p:x)};
+   for(const r of db.raids){
+    const s=r.teamCompletion&&db.sessions.find(x=>x.raidId===r.raidId&&x.sessionId===r.teamCompletion.sessionId);
+    const row=promotionCandidate(projected,r,k,s);
+    if(!row)continue;
+    const profile=clearProfileDefaults(projected,p,s.date);
+    out.push(...plan(projected,'promoteCompanion',{raidId:r.raidId,playerId:k,clearSession:s.sessionNumber,sessionId:s.sessionId,job:row.job,role:row.role,characterName:profile.characterName||k,server:profile.server,confirm:true}));
+   }
+  }
+  break;
  }
  case 'deleteTest':{
   const k='alpha2-test',p=need(lookup(db,'players',k),'測試玩家不存在');need(p.displayName==='Alpha2測試','測試玩家已更名，不允許刪除');need(!db.raidMembers.some(x=>x.playerId===k)&&!db.collections.some(x=>x.playerId===k)&&!db.sessions.some(s=>s.participants?.some(x=>x.playerId===k)),'此玩家已被引用，不允許刪除');out.push({name:'players',id:k,remove:true,exists:true});break;
@@ -188,7 +203,7 @@ export function plan(db,action,f){
    clearData(db,f);
    const c=coll(db,r.raidId,f.playerId);
    need(action==='firstClear'?!c:c&&!c.jobClears.some(x=>x.job===f.job),'請重新核對既有收藏');
-   need(!old.some(x=>x.playerId===f.playerId&&x.job===f.job&&x.role===f.role),'此配置已確認通關；如為協力夥伴轉正，請使用「協力夥伴轉正補登」');
+   need(!old.some(x=>x.playerId===f.playerId&&x.job===f.job&&x.role===f.role),'此配置已確認通關；如為協力夥伴轉正，請在玩家管理儲存固團成員身分');
    parts=[...old,{playerId:f.playerId,job:f.job,role:f.role}];
   }else{
    need(f.confirm===true&&Array.isArray(f.clearIndices)&&Array.isArray(s.participants),'請核對實際配置');
