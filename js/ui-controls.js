@@ -30,7 +30,7 @@
     if (d && e.target === d && outside(e,d)) {
       e.preventDefault(); e.stopImmediatePropagation(); requestClose(d); return;
     }
-    const b = e.target instanceof Element && e.target.closest('dialog button.close[data-close],dialog button.close[data-dismiss]');
+    const b = e.target instanceof Element && e.target.closest('dialog button[data-close],dialog button.close[data-dismiss]');
     if (b) { e.preventDefault(); e.stopImmediatePropagation(); requestClose(b.closest('dialog')); }
   }, true);
   document.addEventListener('cancel', e => {

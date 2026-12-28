@@ -36,8 +36,8 @@ export async function inspectZip(file,project,progress=()=>{}){
 export async function exportBackup(call,{safety=false,progress=()=>{}}={}){
  progress('讀取一致的紀念館資料快照…');const s=await call({action:'snapshot'}),ab=enc.encode(canonical(s.archive));must(ab.length<=MAX_JSON&&await sha256(ab)===s.hash,'快照校驗失敗');const paths=archivePaths(s.archive);must(JSON.stringify(paths)===JSON.stringify(s.paths),'圖片路徑清單不符');const items=[],missing=[],entries=[];let total=0;
  for(const [i,path] of paths.entries()){progress(`讀取圖片 ${i+1}/${paths.length}`);const m=await call({action:'readMedia',path});if(m.missing){must(safety,'正式備份缺少 Firebase 圖片：'+path+'；未建立備份');missing.push(path);continue;}const b=fromBase64(m.base64);must(b.length===m.size&&await sha256(b)===m.sha256,'下載圖片校驗失敗：'+path);total+=b.length;must(total<=MAX_BYTES,'圖片總量超過 150 MiB');items.push({path,size:b.length,sha256:m.sha256});entries.push(['media/'+path,b]);}
- const m={format:'URC-backup-v1',sourceVersion:'0.2.0-beta.10',project:s.archive.project,createdAt:new Date().toISOString(),complete:missing.length===0,archiveSha256:s.hash,media:items,missing};
- const readme='URC 紀念館備份（V0.2.0-beta.10）\n'+(m.complete?'完整的受支援資料與 Firebase 圖片。':'不完整安全備份：現場缺少圖片，僅人工保存，不可直接復原。')+'\n包含私人封存回憶及原始肖像，請離線妥善保管。\n外部圖片／影片只保留連結；不含密碼、驗證憑證、私人 IP、管理授權及登入資料。\n復原需同一 Firebase 專案、既有初始化及管理者權限；不自動刪除額外紀錄。\n勿修改、重新壓縮 ZIP。\n';
+ const m={format:'URC-backup-v1',sourceVersion:'0.2.0-beta.11h3',project:s.archive.project,createdAt:new Date().toISOString(),complete:missing.length===0,archiveSha256:s.hash,media:items,missing};
+ const readme='URC 紀念館備份（V0.2.0-beta.11h3）\n'+(m.complete?'完整的受支援資料與 Firebase 圖片。':'不完整安全備份：現場缺少圖片，僅人工保存，不可直接復原。')+'\n包含私人封存回憶及原始肖像，請離線妥善保管。\n外部圖片／影片只保留連結；不含密碼、驗證憑證、私人 IP、管理授權及登入資料。\n復原需同一 Firebase 專案、既有初始化及管理者權限；不自動刪除額外紀錄。\n勿修改、重新壓縮 ZIP。\n';
  const blob=makeZip([['manifest.json',enc.encode(JSON.stringify(m,null,2))],['archive.json',ab],['README.txt',enc.encode(readme)],...entries]);progress('由伺服器重新比對資料及圖片…');const finish=await call({action:'finishExport',hash:s.hash,media:items,missing,safety});const ts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date()).replaceAll('-','').replaceAll(':','').replace(' ','_');return {blob,filename:`URC_${safety?'BeforeRestore':'Backup'}_${ts}${missing.length?'_INCOMPLETE':''}.zip`,id:finish.id,createdAt:finish.createdAt,hash:s.hash,manifest:m};
 }
 export function downloadBackup(b){const u=URL.createObjectURL(b.blob),a=document.createElement('a');a.href=u;a.download=b.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
@@ -50,5 +50,10 @@ export async function restoreBackup(call,source,preview,safety,progress=()=>{}){
  if(preview.mode==='overlay')must(safety.manifest.complete===true&&!safety.manifest.missing.length,'安全備份不完整，禁止覆蓋復原');
  must(preview.mode!=='check'&&safety.hash===preview.currentHash,'須使用同一份預覽的復原前備份');must(!preview.mediaStatus.some(x=>x.target&&x.status==='conflict'),'存在不同圖片的同名路徑，不可覆蓋');progress('建立經確認的復原計畫…');const p=await call({action:'prepare',archive:source.archive,media:source.media,mode:preview.mode,currentHash:preview.currentHash,safetyId:safety.id,confirm:true});
  for(const [i,x] of p.target.entries()){progress(`驗證及補回圖片 ${i+1}/${p.target.length}`);await call({action:'stage',id:p.id,path:x.path,base64:toBase64(source.files.get('media/'+x.path))});}
- progress('交易式寫入資料與記錄…');return call({action:'commit',id:p.id,archive:source.archive,media:source.media,confirm:true});
+ progress('交易式寫入資料與記錄…');try{return await call({action:'commit',id:p.id,archive:source.archive,media:source.media,confirm:true})}
+ catch(e){
+  const status=await call({action:'commitStatus',id:p.id,sourceHash:preview.sourceHash}).catch(()=>null);
+  if(status?.historical)return status;
+  throw Error((e.message||'提交中斷')+'。尚未確認提交結果，請先核對復原紀錄，勿直接重送新計畫。計畫 '+p.id);
+ }
 }
