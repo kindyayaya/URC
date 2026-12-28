@@ -123,9 +123,7 @@ body{background-color:var(--bg);background-image:radial-gradient(ellipse at 85% 
 .portrait-existing-option span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:390px){#brand-zh{font-size:.7em;margin-left:.3em}.portrait-existing-option img{width:56px;height:48px}}
 
-/* V0.2.0-beta.1: actual glyph-height alignment; canvas refines for installed fonts. */
-#brand-zh{font-size:.95em;position:relative;vertical-align:baseline}
-@media(max-width:390px){#brand-zh{font-size:.95em}}
+/* V1.0.1: brand Chinese size fixed in CSS (.78em above) so it never jumps on reload. */
 #details.award-modal{background:#14281f;position:fixed;isolation:isolate;overflow:auto;max-width:min(620px,calc(100vw - 24px));width:620px}
 #details.award-modal[data-award-type=kudos]{max-width:min(540px,calc(100vw - 24px));width:540px}
 #details.award-modal[data-award-type=team]{max-width:min(540px,calc(100vw - 24px));width:540px}
