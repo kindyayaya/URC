@@ -1,4 +1,4 @@
-// 冒險典藏（V1.1-demo2 前端示範）：回憶牆與個人館冒險足跡共用同一份貼紙資料。
+// 冒險典藏（V1.1-demo4 前端示範）：回憶牆與個人館冒險足跡共用同一份貼紙資料。
 // 本版資料寫在前端、皆為示範資料，未接 Firestore；副本名加「示例」避免假裝真實紀錄。
 const esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const ADV_CATS={
@@ -70,32 +70,8 @@ function paper(s,inner){
 function wallCard(s){
  return paper(s,`<div class="adv-paper-meta">${esc(s.cat)} · ${fmtDate(s.date)}</div><h3>${esc(s.name)}</h3><ul class="adv-members">${s.members.map(([n,j])=>`<li>${esc(n)} · ${esc(j)}</li>`).join('')}</ul>${s.quote?`<p class="adv-quote">「${esc(s.quote)}」</p>`:''}`);
 }
-const sconce=side=>`<svg class="adv-sconce adv-sconce-${side}" width="26" height="36" viewBox="0 0 26 36" fill="none" stroke="#c9a45c" stroke-width="1.2" aria-hidden="true"><path d="M13 2 L20 14 L16 27 L10 27 L6 14 Z"/><circle cx="13" cy="15" r="3"/><path d="M13 27 L13 33 M8 33 L18 33"/></svg>`;
-const stationery=`<div class="adv-ledge"><div class="adv-desk-top" aria-hidden="true"></div><div class="adv-desk-edge" aria-hidden="true"></div><p class="adv-ledge-note">牆下的小桌板</p><div class="adv-stationery" aria-hidden="true">
- <div class="adv-sticky-stack"><span></span><span></span><span></span><span class="adv-sticky-top">下一次<br>貼什麼好呢</span></div>
- <svg class="adv-tools" width="330" height="128" viewBox="0 0 330 128" fill="none" stroke="#c9a45c" stroke-width="1.4">
-  <!-- 鉛筆：斜放，橡皮擦、筆箍、筆身稜線、木紋尖、石墨 -->
-  <g transform="rotate(24 105 78)">
-   <rect x="18" y="68" width="16" height="20" rx="3" fill="#d98a9a"/>
-   <rect x="34" y="68" width="9" height="20" fill="#c9a45c"/>
-   <path d="M37 68v20M40 68v20" stroke="#8a6a3a"/>
-   <path d="M43 68h104v20H43z" fill="#b5763a"/>
-   <path d="M43 74.7h104M43 81.3h104" stroke="#8a5527"/>
-   <path d="M147 68l34 10-34 10z" fill="#ecd9ae"/>
-   <path d="M163 73.2l18 4.8-18 4.8z" fill="#3a3a3a" stroke="none"/>
-   <path d="M147 68l16 5.2M147 88l16-5.2" stroke="#c9b183"/>
-  </g>
-  <!-- 膠帶卷：外圈、內圈、撕下的膠帶片 -->
-  <circle cx="252" cy="76" r="40" fill="#e8d9a833"/>
-  <circle cx="252" cy="76" r="40"/>
-  <circle cx="252" cy="76" r="21" fill="#241517"/>
-  <circle cx="252" cy="76" r="21"/>
-  <path d="M252 36a40 40 0 0 1 34 20" stroke="#f3ead8" stroke-width="2"/>
-  <!-- 圖釘：釘頭、高光、針 -->
-  <g><circle cx="216" cy="112" r="9" fill="#d45a6a"/><circle cx="213" cy="109" r="3" fill="#f5c6cc" stroke="none"/><path d="M222 118l10 8" stroke="#d8d8d8"/></g>
-  <g><circle cx="300" cy="114" r="9" fill="#5fb8a6"/><circle cx="297" cy="111" r="3" fill="#c8ece4" stroke="none"/><path d="M306 120l10 7" stroke="#d8d8d8"/></g>
-  <g><circle cx="258" cy="120" r="7" fill="#d98a4a"/><circle cx="255.5" cy="117.5" r="2.4" fill="#f5ddc0" stroke="none"/><path d="M263 125l8 6" stroke="#d8d8d8"/></g>
- </svg></div></div>`;
+const sconce=side=>`<img class="adv-sconce adv-sconce-${side}" src="assets/adv-lamp.png?v=v11demo4" alt="" aria-hidden="true">`;
+const stationery=`<div class="adv-ledge"><div class="adv-desk-top" aria-hidden="true"></div><div class="adv-desk-edge" aria-hidden="true"></div><img class="adv-desk-items" src="assets/adv-desk-items.png?v=v11demo4b" alt="" aria-hidden="true"></div>`;
 export function adventureWall(){
  const stickers=advStickers();
  const people=[...new Set(stickers.flatMap(s=>s.members.map(m=>m[0])))];
@@ -104,7 +80,7 @@ export function adventureWall(){
  return `<div class="adv-hero"><span class="eyebrow">ADVENTURE COLLECTION</span><h1>冒險典藏 · 回憶牆</h1>
  <p class="tagline">貼多少算多少。</p>
  <p class="small muted">零式、極本、幻本、滅本的日常足跡，一個副本一張貼紙，重複通關在同一張上蓋章。沒有未通關、沒有完成率，牆上只有已經發生的事。</p>
- <p class="adv-demo-note">V1.1-demo2 前端示範：貼紙為示範資料；新增的貼紙只存在這台瀏覽器，尚未接正式資料。</p></div>
+ <p class="adv-demo-note">V1.1-demo4 前端示範：貼紙為示範資料；新增的貼紙只存在這台瀏覽器，尚未接正式資料。</p></div>
  <div class="adv-filters" role="group" aria-label="回憶牆篩選">
   <div class="adv-filter-field"><span class="adv-filter-label">分類</span><div class="adv-filter-cats">${['全部',...Object.keys(ADV_CATS)].map((c,i)=>`<button type="button" class="button adv-filter-btn${i?'':' is-active'}" data-adv-cat="${esc(c)}" aria-pressed="${i?'false':'true'}">${esc(c)}</button>`).join('')}</div></div>
   <label class="adv-filter-field"><span class="adv-filter-label">人物</span><select id="adv-filter-person"><option value="">全部</option>${people.map(p=>`<option>${esc(p)}</option>`).join('')}</select></label>
