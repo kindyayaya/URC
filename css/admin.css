@@ -35,3 +35,5 @@
 .badge-slot{position:absolute;pointer-events:none;z-index:2;display:grid;place-items:end center;box-sizing:border-box;padding:9px 1px;color:#ffe7a1;font-size:.82rem;font-weight:bold;background:#f3c76c26;border:2px dashed #ffe198;border-radius:9px}
 .badge-slot:before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:5px;border-radius:6px;background:#ffe198;box-shadow:0 0 12px #ffba43}
 @media(prefers-reduced-motion:reduce){[data-shelf].sorting .admin-badge-tile{transition:none}.admin-badge-tile.badge-float{transform:none}}
+
+.party-ocr{border:1px solid #7b8a935e;border-radius:8px;padding:12px 14px;margin:12px 0}.party-ocr h4{margin:0 0 6px}.party-ocr-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.party-ocr-controls input[type=file]{max-width:100%}[data-party-ocr-status]{white-space:pre-wrap;color:var(--gold);margin:8px 0 0}
