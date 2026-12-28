@@ -1,6 +1,8 @@
 // Pure domain validation and change planning. No network or browser dependencies.
 export const CORE=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 export const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'];
+export const ROLE_PREFERRED_JOBS=Object.freeze({MT:['PLD','WAR','DRK','GNB'],ST:['PLD','WAR','DRK','GNB'],H1:['WHM','AST'],H2:['SCH','SGE'],D1:['MNK','DRG','NIN','SAM','RPR','VPR'],D2:['MNK','DRG','NIN','SAM','RPR','VPR'],D3:['BRD','MCH','DNC'],D4:['BLM','SMN','RDM','PCT']});
+export function jobsForRole(db,role){const all=(db.jobGroups||[]).flatMap(g=>g.jobs);const preferred=(ROLE_PREFERRED_JOBS[role]||[]).filter(j=>all.includes(j));return {preferred,others:all.filter(j=>!preferred.includes(j))};}
 export const IDS={players:'playerId',raids:'raidId',collections:'collectionId',sessions:'sessionId',badgeDefinitions:'badgeId'};
 export const memberKey=(r,p)=>`${r}__${p}`;
 export const sid=(r,n)=>`${r}-${String(n).padStart(3,'0')}`;
@@ -91,7 +93,7 @@ export function plan(db,action,f){
  case 'session':{
   const r=raid(db,f.raidId);need(r.status!=='locked','請先設定攻略開始日期');need(/^[0-9]+$/.test(String(f.sessionNumber)),'場次須為十進位整數');const n=num(f.sessionNumber,1,999999),old=session(db,r.raidId,n),k=old?.sessionId||fresh(db);need(old||!lookup(db,'sessions',k),'永久場次 ID 衝突');need(old||n===nextSession(db,r.raidId),'新增場次須依序編號');const d=date(f.date);need(!d||d>=r.startDate,'出團日期不得早於攻略開始');
   const neighbors=db.sessions.filter(s=>s.raidId===r.raidId&&s.date&&s.sessionNumber!==n);need(!d||!neighbors.some(s=>s.sessionNumber<n?s.date>d:s.date<d),'出團日期與前後場次順序不符');
-  need(!(f.unknown&&(f.participants||[]).some(x=>x&&(String(x.playerId??'').trim()||x.job||x.role))),'已填寫出團配置，請取消勾選「參與名單尚未確認」再儲存');
+  need(!(f.unknown&&(f.participants||[]).some(x=>x&&(String(x.playerId??'').trim()||x.job))),'已填寫出團配置，請取消勾選「參與名單尚未確認」再儲存');
   const participants=f.unknown?null:[],guests=[],participantOrder=[];if(participants!==null){const rows=f.participants||[];need(rows.length<=32,'最多32筆參與配置');for(const x of rows){const who=resolveSessionPlayer(db,r.raidId,x.playerId);need(who,'請輸入玩家名稱');roleJob(db,x.job,x.role);if(who.playerId){participantOrder.push('p'+participants.length);participants.push({playerId:who.playerId,job:x.job,role:x.role});}else{participantOrder.push('g'+guests.length);guests.push({name:who.name,job:x.job,role:x.role});}}const keys=[...participants.map(x=>`${x.playerId}|${x.job}|${x.role}`),...guests.map(x=>`${norm(x.name)}|${x.job}|${x.role}`)];need(new Set(keys).size===keys.length,'出團玩家、職業及職位完全重複');}
   const refs=db.collections.filter(c=>c.raidId===r.raidId).flatMap(c=>[c.firstClear,...(c.jobClears||[])].filter(j=>j.clearSession===n).map(j=>({playerId:c.playerId,...j})));if(r.firstClearSession===n)need(d===r.firstClearDate,'不可變更已知初通關場次日期');if(r.teamClearSession===n)need(d===r.teamClearDate,'不可變更團隊通關場次日期');for(let j of refs){need(d===j.clearDate,'不可變更已引用的通關日期');need(participants===null||participants.some(x=>x.playerId===j.playerId&&x.role===j.role&&x.job===j.job),'參與配置與既有通關紀錄不符');}
   if(old?.clearConfirmed){need(d===old.date&&((old.participants==null&&participants===null)||Array.isArray(participants)&&old.clearParticipants.every(j=>participants.some(x=>x.playerId===j.playerId&&x.job===j.job&&x.role===j.role))),'已確認通關配置，不能修改日期或移除該配置');}
