@@ -71,6 +71,26 @@ export function firstParty(db,r){
  return r.firstPartyClear||(!db.coreContractVersion?firstPartyCandidate(db,r):null);
 }
 
+// A completed raid may only be extended using the same already-confirmed clear.
+export function promotionCandidate(db,r,pid,s){
+ const t=r?.teamCompletion,w=r?.firstPartyClear;
+ if(!pid||!s||!t||!w||!r.partyEventId||!t.eventId||r.status!=='cleared'||!r.rosterConfirmed||
+    s.raidId!==r.raidId||s.clearConfirmed!==true||s.sessionId!==w.sessionId||s.sessionId!==t.sessionId||
+    s.date!==w.date||s.date!==t.completedDate||s.date!==r.teamClearDate||
+    s.sessionNumber!==w.sessionNumber||s.sessionNumber!==t.sessionNumber||s.sessionNumber!==r.teamClearSession)return null;
+ const p=lookup(db,'players',pid),m=lookup(db,'raidMembers',memberKey(r.raidId,pid));
+ if(!p||p.active===false||p.memberType!=='member'||!m||m.active===false||m.status!=='companion'||m.collectionEligible!==false||
+    coll(db,r.raidId,pid)||Object.hasOwn(r.certificateLedger||{},pid)||!r.certificateLedger||!r.certificateSequences)return null;
+ const ids=roster(db,r.raidId).map(x=>x.playerId);
+ if(!ids.length||ids.length>=ROLES.length||!Array.isArray(t.memberIds)||t.memberIds.length!==ids.length||
+    new Set(t.memberIds).size!==ids.length||!ids.every(x=>t.memberIds.includes(x)&&coll(db,r.raidId,x)))return null;
+ const old=firstPartyCandidate({...db,sessions:[s]},r,ids);
+ if(!old||!Array.isArray(w.lineup)||w.lineup.length!==old.lineup.length||!old.lineup.every((x,i)=>same(x,w.lineup[i])))return null;
+ const row=s.clearParticipants.find(x=>x.playerId===pid);
+ if(!row||!s.participants.some(x=>same(x,row)))return null;
+ return {playerId:pid,job:row.job,role:row.role};
+}
+
 export function plan(db,action,f){
  let out=[];const put=(n,k,data)=>out.push(change(db,n,k,data));
  switch(action){
@@ -138,6 +158,25 @@ export function plan(db,action,f){
   put('collections',c.collectionId,{certificate});
   put('raids',r.raidId,{certificateLedger:{...ledger,[c.playerId]:{collectionId:c.collectionId,...certificate}},certificateSequences:{...seq,[x.role]:serial}});break;
  }
+ case 'promoteCompanion':{
+  const r=raid(db,f.raidId),p=player(db,f.playerId),s=session(db,r.raidId,f.clearSession);
+  const x=need(promotionCandidate(db,r,p.playerId,s),'不符合協力夥伴轉正補登資格：須為正式團員、已確認原全員通關場次，且尚無正式收藏');
+  need(f.confirm===true&&f.sessionId===s.sessionId&&f.job===x.job&&f.role===x.role,'請核對原始通關配置並確認補登');
+  const self=p.selfJobClears?.find(j=>j.raidId===r.raidId&&j.job===x.job);
+  need(!self?.clearDate||self.clearDate<=s.date,'自主日期晚於固團日期，請核對');
+  const k='COL_'+fresh(db),key=memberKey(r.raidId,p.playerId),m=lookup(db,'raidMembers',key);
+  need(!lookup(db,'collections',k),'永久收藏 ID 衝突');
+  const record={job:x.job,role:x.role,clearDate:s.date,clearSession:s.sessionNumber,sessionId:s.sessionId};
+  put('collections',k,{collectionId:k,playerId:p.playerId,raidId:r.raidId,certificate:null,acknowledgedAt:null,
+   firstClear:{...record,...(m.portraitDisplay?{portraitSnapshot:m.portraitDisplay}:{}),characterName:required(f.characterName,'請提供角色名稱',100),server:text(f.server,100)||null,portrait:link(f.portrait)},jobClears:[record]});
+  put('raidMembers',key,{collectionEligible:true,status:'cleared'});
+  put('sessions',s.sessionId,{qualifiedClearParticipants:[...s.qualifiedClearParticipants,x]});
+  put('raids',r.raidId,{
+   teamCompletion:{...r.teamCompletion,memberIds:[...r.teamCompletion.memberIds,p.playerId]},
+   firstPartyClear:{...r.firstPartyClear,lineup:[...r.firstPartyClear.lineup,x]},
+   companionPromotions:[...(r.companionPromotions||[]),{...x,sessionId:s.sessionId,sessionNumber:s.sessionNumber,date:s.date,collectionId:k,recordedAt:new Date().toISOString()}]
+  });break;
+ }
  case 'firstClear':
  case 'jobClear':
  case 'confirmClearLineup':{
@@ -149,6 +188,7 @@ export function plan(db,action,f){
    clearData(db,f);
    const c=coll(db,r.raidId,f.playerId);
    need(action==='firstClear'?!c:c&&!c.jobClears.some(x=>x.job===f.job),'請重新核對既有收藏');
+   need(!old.some(x=>x.playerId===f.playerId&&x.job===f.job&&x.role===f.role),'此配置已確認通關；如為協力夥伴轉正，請使用「協力夥伴轉正補登」');
    parts=[...old,{playerId:f.playerId,job:f.job,role:f.role}];
   }else{
    need(f.confirm===true&&Array.isArray(f.clearIndices)&&Array.isArray(s.participants),'請核對實際配置');
