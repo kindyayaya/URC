@@ -366,8 +366,7 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 #archive-picker-button[aria-expanded=true] .archive-picker-chevron{transform:translateY(2px) rotate(225deg)}
 #archive-picker-menu{position:absolute;top:calc(100% + 7px);right:0;z-index:30;width:min(250px,calc(100vw - 22px));max-height:min(62vh,440px);overflow-y:auto;overscroll-behavior:contain;padding:7px;display:grid;gap:3px;border:1px solid var(--gold-dim);border-radius:5px;background:var(--panel);box-shadow:0 12px 28px #0008}
 #archive-picker-menu[hidden]{display:none}
-.archive-picker-card{min-width:0;min-height:53px;border-radius:3px;padding:6px 9px;transition:border-color .15s,background .15s;gap:9px;background:transparent;border-color:transparent}
-.archive-picker-card .avatar{width:32px;height:39px;font-size:1.15rem}
+.archive-picker-card{min-width:0;min-height:42px;border-radius:3px;padding:9px 12px;transition:border-color .15s,background .15s;gap:9px;background:transparent;border-color:transparent}
 .archive-picker-card:hover,.archive-picker-card:focus-visible{border-color:var(--gold);background:var(--panel2)}
 .archive-picker-self{border-color:var(--gold-dim);background:var(--panel2)}
 .archive-picker-name{min-width:0;overflow-wrap:anywhere;display:grid;gap:0}
