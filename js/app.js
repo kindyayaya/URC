@@ -1,6 +1,6 @@
-import {firstParty} from './admin-model.js?v=v020b11h16';
-import {badgeArt as drawBadge,studio,bindStudio,refreshStudio} from './badge-art.js?v=v020b11h16';
-import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=v020b11h16';
+import {firstParty} from './admin-model.js?v=v020b11h17';
+import {badgeArt as drawBadge,studio,bindStudio,refreshStudio} from './badge-art.js?v=v020b11h17';
+import {portraitImage,portraitButton,hydratePortraits,bindPortraitLayout,openPortraitEditor,layoutFor} from './portrait.js?v=v020b11h17';
 import {jobName} from './job-names.js';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -239,7 +239,7 @@ function personalKudos(pid,rid){const html=badgeDisplay(pid,rid);return html?sec
 function applyContext(p){const kind=p?(p.playerId===active?'self':'other'):'team';if(document.body)document.body.dataset.context=kind;const labels={team:'團隊收藏',self:'我的收藏',other:'隊友收藏'};const bar=$('#contextbar');if(bar)bar.innerHTML=`<span class="context-dot"></span><strong>${labels[kind]}</strong>${p?' · '+esc(p.displayName):''}${kind==='other'&&formalAnywhere(playerBy(active))?`<a href="${url(active)}">返回我的收藏 ›</a>`:''}`;const navlinks=$('#nav').querySelectorAll?.('a')||[];navlinks.forEach((a,i)=>{if((kind==='team'&&i===0)||(kind==='self'&&i===1))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});}
 
 function configureAccess(me){const signed=!!me;$('#login-fields').hidden=signed;$('#player-input').disabled=signed;$('#player-password').disabled=signed;$('#login-submit').hidden=signed;$('#login-submit').disabled=signed;$('#logout').hidden=!signed;$('#change-password').hidden=!cloudEnabled||!signed;$('#access-title').textContent=signed?playerLabel(me):'冒險者入口';$('#access-hint').hidden=signed;}
-function nav(){let me=playerBy(active);const brandZh=$('#brand-zh');if(brandZh)brandZh.hidden=false;alignBrandGlyphs();$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me?`<a class="button" href="${url(me.playerId)}">${!formalAnywhere(me)?'我的協力紀念':'我的收藏'}</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'冒險者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'V0.2.0 BETA.11h16 ｜ Firestore 已連線 · 登入驗證失敗，請重新登入': 'V0.2.0 BETA.11h16 ｜ Firestore 正式資料'+(cloudUID?' · 冒險者已登入':'')):'V0.2.0 BETA.11h16 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.2.0-beta.11h16</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{configureAccess(me);$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#player-password').value='';$('#access-form').dispatchEvent(new Event('urc:clean'));$('#access').showModal();(me?$('#logout'):$('#player-input')).focus()})}
+function nav(){let me=playerBy(active);const brandZh=$('#brand-zh');if(brandZh)brandZh.hidden=false;alignBrandGlyphs();$('#brand').href=url(null,null,true);$('#nav').innerHTML=`<a class="button" href="${url(null,null,true)}">團隊收藏</a>${me?`<a class="button" href="${url(me.playerId)}">${!formalAnywhere(me)?'我的協力紀念':'我的收藏'}</a>`:''}<button class="button primary" id="access-button">${me?esc(me.displayName)+' ▾':'冒險者入口'}</button>`;$('#modebar').className='modebar'+(demo?' demo-mode':'');$('#modebar').innerHTML=`<div><span>${demo?'示範模式｜所有測試團員、徽章及回憶皆為虛構資料。':cloudEnabled?(authError?'V0.2.0 BETA.11h17 ｜ Firestore 已連線 · 登入驗證失敗，請重新登入': 'V0.2.0 BETA.11h17 ｜ Firestore 正式資料'+(cloudUID?' · 冒險者已登入':'')):'V0.2.0 BETA.11h17 ｜ 本機預覽 · Firebase 尚未設定'}</span><a href="${demo?'./':'./?demo=1'}">${demo?'退出示範':'進入示範模式'}</a></div>`;$('#footer').innerHTML=`<p>Ultimate Raid Collection · Est. 2026 · V0.2.0-beta.11h17</p><p>非官方、非商業玩家紀念網站。FINAL FANTASY XIV © SQUARE ENIX CO., LTD. All Rights Reserved.</p><p>本版使用 URC 原創線條美術；投稿與照片由後端控制存取；互動操作記錄 IP 供管理者查核。${!demo?` <a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a>`:''}</p>`;$('#access-button').addEventListener('click',()=>{configureAccess(me);$('#player-input').value=me?.displayName||'';$('#access-error').textContent='';$('#player-password').value='';$('#access-form').dispatchEvent(new Event('urc:clean'));$('#access').showModal();(me?$('#logout'):$('#player-input')).focus()})}
 // Fold verified team records and self-reported dates for display only.
 // Keep claim, serial number and certificate logic on official collections.
 function jobBook(p,r){
@@ -258,7 +258,8 @@ function jobCard(r,p){
  const {team,lit}=jobBook(p,r),c=collection(p.playerId,r.raidId),art=imageSrc(r.coverImage);
  const open=lit.size>0||!!c,edit=ownJobs(p),tag=open?'a':edit?'button':'div';
  const attr=open?'href="'+url(p.playerId,r.raidId)+'"':edit?'type="button" data-job-start="'+esc(r.raidId)+'"':'aria-disabled="true"';
- const label=c?'PERSONAL CLEAR':team.size?'TEAM CLEAR':open?'JOB COLLECTION':'LOCKED';
+ const completed=!!c&&r.status==='cleared'&&r.rosterConfirmed===true&&!!memberFor(p.playerId,r.raidId);
+ const label=completed?'TEAM CLEAR':c?'PERSONAL CLEAR':team.size?'TEAM CLEAR':open?'JOB COLLECTION':'LOCKED';
  const meta=c?date(c.firstClear.clearDate)+(c.certificate?' · '+c.certificate.certificateNo:''):team.size?'已確認固團通關':open?'自主通關':edit?'點選已通關的職業':'尚未點亮';
  return `<${tag} class="raid-card ${open?'':'locked'}" ${attr} style="--accent:${accent(r)}"><div class="art">${art?`<img src="${art}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`:crest(r)}</div>${status(team.size?'cleared':open?'progressing':'locked',label)}<div class="body"><h3>${esc(r.raidId)}</h3><strong>${esc(r.nameZh)}</strong><div class="english">${esc(r.nameEn)}</div><div class="meta">${esc(meta)}</div></div></${tag}>`;
 }
@@ -689,7 +690,7 @@ document.addEventListener('click',e=>{
 });
 
 async function init(){try{
- if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=v020b11h16');db=await cloud.loadArchive()}
+ if(cloudEnabled){cloud=await import('./firebase-cloud.js?v=v020b11h17');db=await cloud.loadArchive()}
  else {let res=await fetch(`data/${demo?'demo':'archive'}.json`,{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);db=await res.json()}
  if(demo)for(const p of db.players){try{const rows=JSON.parse(localStorage.getItem(key+'.jobs.'+p.playerId));if(Array.isArray(rows))p.selfJobClears=rows;}catch{}}
  if(db.schemaVersion!==1)throw Error('資料格式不相容');let id=getStore();active=playerBy(id)?.playerId||null;
@@ -707,7 +708,7 @@ async function init(){try{
   else if(capsuleData?.allowed)capsuleForm('create');
   else $('#memory-panel')?.scrollIntoView();
  }
- }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.2.0-beta.11h16 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
+ }catch(e){console.error(e);$('#app').innerHTML=errorPage('資料載入失敗',cloudEnabled?'Firestore 未能讀取：'+(e.message||'請確認設定及安全規則'):'請確認網站使用 HTTP / HTTPS 開啟，並已上傳完整目錄。可重新整理重試。');$('#modebar').textContent='V0.2.0-beta.11h17 · '+(cloudEnabled?'Firebase 連線失敗（未回退至本機資料）':'本機資料讀取失敗');if(cloudEnabled)$('#footer').innerHTML='<p><a href="admin.html">管理後台</a> · <a href="setup.html">首次連線設定</a> · <a href="./?demo=1">進入本機示範模式</a></p>'}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-portrait-edit]');if(!b)return;const t=JSON.parse(b.dataset.portraitEdit);if(t.playerId!==active||!eligible(playerBy(active)))return;if(!cloudEnabled){alert('肖像正式上傳需連接 Firebase；示範模式不寫入資料。');return;}if(!cloudUID){alert('請先登入冒險者帳號。');return;}const menu=b.closest('.portrait-menu');const current=b.closest('.portrait, .profile-portrait')?.querySelector('img.urc-portrait-image');if(menu)menu.open=false;openPortraitEditor({target:{...t,restoreGeneration:db.restoreGeneration??0},player:playerBy(t.playerId),collections:[...db.collections,...db.raidMembers.filter(m=>m.collectionEligible).map(m=>({...m,preclear:true}))],call:d=>cloud.capsuleCall('urcPortrait',d),currentSrc:current?.getAttribute('src')||'',onSaved:async()=>{db=await cloud.loadArchive();render();}});});
 // The native details summary works with keyboard and touch; close on outside click or Escape.
 document.addEventListener('click',e=>{for(const menu of document.querySelectorAll('.portrait-menu[open]'))if(!menu.contains(e.target))menu.open=false;});
