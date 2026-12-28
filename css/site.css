@@ -337,3 +337,5 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
  .capsule-session-row{grid-template-columns:minmax(0,1fr)}
  .capsule-session-videos .button{width:100%}
 }
+.capsule-session-row{align-items:end}
+.capsule-session-row [data-new-number] input{box-sizing:border-box;height:44px;min-height:44px;margin:0}
