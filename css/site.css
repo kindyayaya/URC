@@ -372,3 +372,13 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 @media(max-width:480px){#archive-picker-button{gap:5px}.archive-picker-chevron{width:6px;height:6px}}
 
 .memory-byline a.memory-session-video{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+
+/* V1.0.3: brand zh equal height (proportional scale up), reserve header bars to stop loading jump. */
+#brand-zh{font-size:.82em}
+@media(max-width:390px){#brand-zh{font-size:.82em}}
+html{scrollbar-gutter:stable}
+#nav{min-height:42.75px}
+.modebar{min-height:36.11px}
+.contextbar{min-height:33.43px}
+#footer{min-height:141.15px}
+@media(max-width:800px){.modebar{min-height:0}.contextbar{min-height:31.43px}}
