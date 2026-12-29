@@ -1,0 +1,30 @@
+'use strict';
+const {handler}=require('../functions/core.js');
+const assert=require('node:assert/strict');
+const roles=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const players=roles.map((role,i)=>({playerId:'p'+i}));
+const lineup=players.map((p,i)=>({playerId:p.playerId,role:roles[i],job:['PLD','DRK','AST','SCH','MNK','VPR','DNC','SMN'][i]}));
+const jobGroups=JSON.parse(require('node:fs').readFileSync(process.argv[2],'utf8')).jobGroups;
+const docs=new Map([['siteMeta/main',{coreContractVersion:'CORE-1',adminRevision:0,restoreGeneration:0,jobGroups}],['adminAccess/owner',{enabled:true}],['raids/UWU',{raidId:'UWU',status:'cleared',rosterConfirmed:true}],...players.flatMap(p=>[['players/'+p.playerId,p],['raidMembers/UWU__'+p.playerId,{raidId:'UWU',playerId:p.playerId,collectionEligible:true}],['collections/c'+p.playerId,{collectionId:'c'+p.playerId,raidId:'UWU',playerId:p.playerId,firstClear:{role:'D3',job:'DNC'},certificate:{certificateNo:'test'}}]])]);
+const snap=(m,key)=>({id:key.split('/').at(-1),exists:m.has(key),data:()=>structuredClone(m.get(key))});
+const db={collection:name=>({name,doc:id=>name+'/'+id}),runTransaction:async fn=>{
+ const work=new Map([...docs].map(([k,v])=>[k,structuredClone(v)]));
+ const tx={getAll:async(...keys)=>keys.map(k=>snap(work,k)),get:async col=>({docs:[...work.keys()].filter(k=>k.startsWith(col.name+'/')&&k.slice(col.name.length+1).indexOf('/')<0).map(k=>snap(work,k))}),update:(k,v)=>{assert(work.has(k));work.set(k,{...work.get(k),...structuredClone(v)})},create:(k,v)=>{assert(!work.has(k));work.set(k,structuredClone(v))},delete:k=>work.delete(k)};
+ const result=await fn(tx);docs.clear();for(const [k,v] of work)docs.set(k,v);return result;
+}};
+const need=(v,m,code)=>{if(!v){const e=Error(m);e.code=code;throw e}return v};
+const call=handler({db,need,Timestamp:{now:()=>123456}});
+const request=(uid,lineup,requestId,revision,provider='google.com')=>({auth:{uid,token:{firebase:{sign_in_provider:provider}}},data:{action:'fellowshipLineup',form:{raidId:'UWU',lineup},requestId,revision,restoreGeneration:0,contract:'CORE-1'}});
+(async()=>{
+ const before=[...docs].filter(([k])=>k.startsWith('collections/'));
+ await assert.rejects(call(request('guest',lineup,'deny',0)),/管理權限已撤銷/);
+ await assert.rejects(call(request('owner',lineup,'deny2',0,'anonymous')),/未授權/);
+ await assert.rejects(call(request('owner',lineup.map((x,i)=>i===4?{...x,role:'D3'}:x),'bad',0)),/職位不得重複/);
+ assert(!docs.get('raids/UWU').fellowshipLineup);
+ const req=request('owner',lineup,'ok',0);
+ const saved=await call(req);assert.equal(saved.id,'UWU');assert.deepEqual(docs.get('raids/UWU').fellowshipLineup,lineup);
+ assert.deepEqual(await call(req),saved);assert.equal(docs.get('siteMeta/main').adminRevision,1);
+ assert.deepEqual([...docs].filter(([k])=>k.startsWith('collections/')),before);
+ await assert.rejects(call(request('owner',lineup,'stale',0)),/資料已更新/);
+ console.log('PASS actual CORE admin handler with isolated transaction mock: admin-only, duplicate roles rejected, write/read, request replay, revision, unchanged collections.');
+})().catch(e=>{console.error(e);process.exitCode=1});

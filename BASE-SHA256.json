@@ -1,0 +1,22 @@
+{
+  "firebase.json": "a002cc1439d4089c901f008aca696843a389ca54722184dc7dfa68dfa58b9441",
+  "firebase/firestore.rules": "3512c3f3f2bfaf56979bbf93dbdf714df3f9a7d9c4c8403f2ec505de8913e7f7",
+  "firebase/storage.rules": "f2e8f008e711698727284bbb3d67e5820e1c80d322aba0db83e18051578fd981",
+  "functions/account.js": "647ddc5a814d438fb8107dfd7759f0c93564fa251440197afa4f1cceabd9d759",
+  "functions/admin-model.mjs": "5dd72ad9277719c4292a2d8c62988ec35db7519a58c16515660f4c0701927515",
+  "functions/adventure-archive.js": "98ba48719c504958806b322b989471a1a249738446bfc08f2ea3e5bce89747cf",
+  "functions/adventure.js": "8f6bdc2154e64122665cc51f8f1bfdab065d95b079fea7ddb13f6f78394c4f80",
+  "functions/backup-policy.js": "488003f282a75a5f4d5c4e642d2f5e07f76099d181289dd3dadae3c52d0116f1",
+  "functions/backup.js": "c80ef40731eb73a50a16d54af1796fea40ec057e5cacbce921772296b20d94bd",
+  "functions/badge-icons.json": "b416c171b499df8433d9bfec6fea6441d323330d6964b5716b7aa19aea6bb94a",
+  "functions/badge-policy.js": "f520d2675cc88e8f4fdaa62620cdf4e0792b6631788a0dd79dec2dda58071b7c",
+  "functions/claim-policy.js": "1029be718905f294f6f309005bd98c66aca15d899d841af7058c752f928325cc",
+  "functions/core-archive.js": "92768589894696d6bf7c3510b0a55b7d31cb37971668e20a2d485aa0af604224",
+  "functions/core.js": "9c9643071d2a02c451ceab72994913d1ea0e9ae687eb6824cea51d89e74663a5",
+  "functions/index.js": "e9b18710db5b778287456015f6e6c649b666ed4e88c7b0a358b60a9b4baef611",
+  "functions/kudos-policy.js": "3a5b46bab562d412f186aae656462e0866e5568dcb44ba1243aeeb3fae5f9c45",
+  "functions/media-control.js": "5f9f4eae87cea4eeb8c0b122782fc6558d47cc827e81fb7730e4a7072879055e",
+  "functions/package.json": "73fbf0e9da606a8cee697477111cc9eae7536df46e3e647e1c08f14c46815ffd",
+  "functions/policy.js": "62b6c9ca73e3731a646d05f8dfb5e1ff7f6f0a417d778e7d964258bb0765bc18",
+  "functions/portrait-policy.js": "b437f98e67bdab112540437996a888f070664aa5b791d9d5cf1d40d83464d085"
+}

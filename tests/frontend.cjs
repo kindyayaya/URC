@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync(process.argv[2],'utf8');
+const normalize=src.slice(src.indexOf('function normalizePages('),src.indexOf('async function loadData('));
+const count=src.slice(src.indexOf('function peopleOf('),src.indexOf('function noteHTML('));
+const names=src.split('\n').filter(x=>x.startsWith('const JOB_ROLE=')||x.startsWith('const ALL_JOBS=')).join('\n');
+const c=vm.createContext({});
+vm.runInContext(names+'\n'+normalize+'\n'+count,c);
+const p={pageId:'a',runs:[{runId:'r',date:'2026-12-29',participants:[{playerId:'p',displayName:'心黎',job:'戰士',jobs:['騎士','戰士'],role:'MT'}]}]};
+c.page=p;
+const people=vm.runInContext('peopleOf(normalizePages([page])[0])',c);
+assert.equal(people[0].count,1);assert.deepEqual([...people[0].jobs],['騎士','戰士']);
+c.page={...p,runs:[...p.runs,{runId:'r2',date:'2026-12-30',participants:[{playerId:'p',displayName:'心黎',job:'暗黑騎士',role:'MT'}]}]};
+const two=vm.runInContext('peopleOf(normalizePages([page])[0])',c);
+assert.equal(two[0].count,2);assert.deepEqual([...two[0].jobs],['騎士','戰士','暗黑騎士']);
+console.log('PASS actual client normalization and tally: same-day 2 jobs/1 visit, legacy single-job fallback');

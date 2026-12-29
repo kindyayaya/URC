@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.1.2 前端）
+// URC 冒險手帳（V1.1.4 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v112';
+import {JOB_NAMES,jobName} from './job-names.js?v=v114';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -11,6 +11,29 @@ const ALL_JOBS=Object.keys(JOB_ROLE);
 const ROLES=["MT","ST","H1","H2","D1","D2","D3","D4"];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pid=p=>p.category+"|"+p.dutyName;
+const dutyKey=s=>String(s??"").normalize("NFKC").trim().replace(/\s+/gu,"").toLocaleLowerCase("en");
+const dutyNames=p=>[p.dutyName,...(p.aliases||[])];
+function exactDuty(all,category,name){
+ const matches=all.filter(p=>p.category===category&&dutyNames(p).includes(name.trim()));
+ if(matches.length)return matches.length===1?matches[0]:null;
+ const normalized=all.filter(p=>p.category===category&&dutyNames(p).some(n=>dutyKey(n)===dutyKey(name)));
+ return normalized.length===1?normalized[0]:null;
+}
+function dutySimilarity(a,b){
+ a=[...dutyKey(a)];b=[...dutyKey(b)];
+ if(Math.min(a.length,b.length)<2)return 0;
+ const dp=Array(b.length+1).fill(0);
+ for(const c of a){let prev=0;for(let j=1;j<=b.length;j++){const old=dp[j];dp[j]=c===b[j-1]?prev+1:Math.max(dp[j],dp[j-1]);prev=old}}
+ const l=dp[b.length];
+ return l>=2?2*l/(a.length+b.length):0;
+}
+function similarDuties(all,category,name){
+ const key=dutyKey(name);if(key.length<2)return [];
+ return all.filter(p=>p.category===category).map(p=>({p,score:Math.max(...dutyNames(p).map(n=>dutySimilarity(n,name)))}))
+  .filter(x=>x.score>=.55).sort((a,b)=>b.score-a.score).slice(0,4).map(x=>x.p);
+}
+const countDates=p=>new Set(p.runs.map(r=>r.date)).size;
+
 function run(date,parts,notes,first){return{runId:"demo-"+date+"-"+parts.map(p=>p[0]).join("-"),date,participants:parts.map(p=>({playerId:"",displayName:p[0],job:p[1]})),notes:(notes||[]).map((n,i)=>({noteId:"demo-note-"+date+"-"+i,authorName:n[0],content:n[1],revision:1,editable:n[0]==="非典型小可愛"})),isFirstClear:!!first,imageCount:0}}
 const SEED=[
 {category:"滅本",dutyName:"滅暗雲",runs:[
@@ -78,7 +101,7 @@ const mqMobile=matchMedia("(max-width:760px)");
 
 function normalizePages(raw){
  return (raw||[]).map(p=>({
-  pageId:p.pageId||"",category:p.category,dutyName:p.dutyName,
+  pageId:p.pageId||"",category:p.category,dutyName:p.dutyName,aliases:Array.isArray(p.aliases)?p.aliases.filter(n=>typeof n==="string"):[],
   runs:(p.runs||[]).map(r=>({
    runId:r.runId||"",date:String(r.date||"").slice(0,10),isFirstClear:!!r.isFirstClear,
    imageCount:Math.min(5,Math.max(0,Number(r.imageCount)||0)),
@@ -106,7 +129,7 @@ async function writeCall(data){
 }
 function filtered(){return pages.filter(p=>{
  if(filter.cat!=="全部"&&p.category!==filter.cat)return false;
- if(filter.q&&!p.dutyName.includes(filter.q))return false;
+ if(filter.q&&!dutyNames(p).some(n=>dutyKey(n).includes(dutyKey(filter.q))))return false;
  if(filter.person&&!p.runs.some(r=>r.participants.some(x=>x.displayName.includes(filter.person))))return false;
  return true})}
 function peopleOf(p){const m=new Map();
@@ -120,7 +143,7 @@ function noteHTML(n){
 function pageHTML(p,side,fold){
  const runs=[...p.runs].sort((a,b)=>b.date.localeCompare(a.date));
  const people=peopleOf(p);
- const first=runs.find(r=>r.isFirstClear);
+ const first=[...runs].reverse().find(r=>r.isFirstClear);
  const meta=`${p.category} · ${first?"初通關 "+first.date.replaceAll("-","."):"尚未標記初通關"} · ${people.length} 人來過`;
  return `<article class="adv-page ${side}">
  ${fold?`<button class="adv-fold ${fold}" data-fold="${fold}" aria-label="${fold==="prev"?"上一攤":"下一攤"}"></button>`:""}
@@ -147,6 +170,7 @@ function spreadStart(list){
 let root=null;
 const $=s=>root.querySelector(s);
 function renderPage(){
+ if(runningTurn)runningTurn.finish();
  const list=filtered(),spreadEl=$("#adv-spread");
  if(!list.length){
   spreadEl.innerHTML='<article class="adv-page left" style="grid-column:1/-1"><div class="adv-empty">這一格索引裡還沒有紀錄。<br>打完一個本，回來寫第一筆吧。</div></article>';
@@ -177,21 +201,165 @@ function renderPage(){
  root.querySelectorAll(".adv-scrollbox").forEach(makeDraggable);
  bindNoteButtons();
 }
+let runningTurn=null;
+const ADV_PAGE_TURN_MS=1000;
+function prepareTexture(article,w,h){
+ const clone=article.cloneNode(true);
+ clone.querySelectorAll(".adv-fold").forEach(el=>el.remove());
+ const scrolls=article.querySelectorAll(".adv-scrollbox");
+ [...clone.querySelectorAll(".adv-scrollbox")].forEach((el,i)=>{
+  const top=scrolls[i]?.scrollTop||0;
+  if(top){
+   const holder=document.createElement("div");
+   while(el.firstChild)holder.appendChild(el.firstChild);
+   holder.style.transform="translateY(-"+top+"px)";el.append(holder);
+  }
+  el.style.overflow="hidden";
+ });
+ clone.style.width=w+"px";clone.style.height=h+"px";
+ clone.style.maxWidth="none";clone.style.position="absolute";clone.style.top="0";
+ clone.style.margin="0";clone.style.pointerEvents="none";
+ return clone;
+}
+// B: a separate corner-led fold, using polygon clipping plus a curved ribbon around the crease.
+// The fold advances diagonally from the lower outer corner. The spine remains anchored.
+const DIAGONAL_BANDS=8;
+function clipHalfPlane(poly,nx,ny,d,keepLess){
+ const out=[];
+ const evalPoint=p=>(nx*p.x+ny*p.y-d)*(keepLess?1:-1);
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],va=evalPoint(a),vb=evalPoint(b);
+  const ina=va<=1e-7,inb=vb<=1e-7;
+  if(ina)out.push(a);
+  if(ina!==inb){
+   const t=va/(va-vb);
+   out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  }
+ }
+ return out;
+}
+function diagonalGeometry(t,w,h,sign){
+ const p=t*t*(3-2*t);
+ // A pronounced diagonal: the bottom outer corner turns a substantial distance before the top.
+ const angle=Math.PI/3.9*Math.pow(1-p,.82);
+ const nX=Math.cos(angle),nY=Math.sin(angle),nx=sign*nX,ny=nY;
+ const d=nX*w*(1-p)+nY*h-(sign===-1?nX*w:0);
+ const radius=Math.min(w*.105,h*.075)*Math.sin(Math.PI*p);
+ const rect=[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
+ function piece(lo,hi,k,j,back,shade){
+  let poly=rect;
+  if(Number.isFinite(lo))poly=clipHalfPlane(poly,nx,ny,d+lo,false);
+  if(Number.isFinite(hi))poly=clipHalfPlane(poly,nx,ny,d+hi,true);
+  // Map the clipped source band through the curved surface; flipped material uses reverse texture.
+  const a=1+(k-1)*nx*nx,b=(k-1)*ny*nx,c=(k-1)*nx*ny,e=1+(k-1)*ny*ny;
+  const translation=(1-k)*d+j;
+  const tx=translation*nx,ty=translation*ny;
+  return {back,shade,poly:back?poly.map(q=>({x:w-q.x,y:q.y})):poly,
+   matrix:back?[-a,-b,c,e,tx+a*w,ty+b*w]:[a,b,c,e,tx,ty]};
+ }
+ const front=piece(-Infinity,-radius,1,0,false,0);
+ const back=piece(radius,Infinity,-1,0,true,0);
+ const bands=[];
+ if(radius>1e-4){
+  const project=q=>-radius+2*radius/Math.PI*Math.sin(Math.PI*(q+radius)/(2*radius));
+  for(let i=0;i<DIAGONAL_BANDS;i++){
+   const lo=-radius+2*radius*i/DIAGONAL_BANDS,hi=-radius+2*radius*(i+1)/DIAGONAL_BANDS;
+   const k=(project(hi)-project(lo))/(hi-lo),j=project(lo)-k*lo;
+   const light=.06+.28*Math.sin(Math.PI*(i+.5)/DIAGONAL_BANDS);
+   bands.push(piece(lo,hi,k,j,k<0,light));
+  }
+ }
+ return {front,back,bands,angle,d,nx,ny,radius};
+}
+function buildDiagonalSheet(spread,oldPage,newLeaf,w,h,sign,mobile){
+ const wrapper=document.createElement("div");wrapper.className="adv-diagonal-curl-layer"+(mobile?" mobile":"");wrapper.setAttribute("aria-hidden","true");wrapper.inert=true;
+ const frontTexture=prepareTexture(oldPage,w,h),backTexture=prepareTexture(newLeaf,w,h);
+ const left=mobile?0:sign===1?spread.getBoundingClientRect().width/2:0;
+ function layer(texture,kind){
+  const wrap=document.createElement("div");wrap.className="adv-diagonal-paper "+kind;
+  wrap.style.cssText="left:"+left+"px;top:0;width:"+w+"px;height:"+h+"px";
+  const art=texture.cloneNode(true);art.style.left="0";
+  const shade=document.createElement("div");shade.className="adv-diagonal-crease-shade";
+  wrap.append(art,shade);wrapper.append(wrap);return {wrap,shade};
+ }
+ const flat=layer(frontTexture,"front");
+ const folded=layer(backTexture,"back");
+ const bands=Array.from({length:DIAGONAL_BANDS},(_,i)=>layer(i<DIAGONAL_BANDS/2?frontTexture:backTexture,"bend"));
+ const clip=(el,model)=>{
+  if(!model||model.poly.length<3){el.wrap.style.visibility="hidden";return;}
+  const shape=model.poly.map(p=>p.x.toFixed(2)+"px "+p.y.toFixed(2)+"px").join(",");
+  el.wrap.style.visibility="visible";
+  el.wrap.style.clipPath="polygon("+shape+")";
+  el.wrap.style.transform="matrix("+model.matrix.map(n=>n.toFixed(8)).join(",")+")";
+  el.shade.style.opacity=String(model.shade);
+ };
+ function paint(t){
+  const g=diagonalGeometry(t,w,h,sign);
+  clip(flat,g.front);clip(folded,g.back);
+  bands.forEach((el,i)=>clip(el,g.bands[i]));
+  // Delicate paper shadow on the turned flap; no effect on the static book.
+  folded.wrap.style.filter="drop-shadow(0 5px 5px rgba(61,34,14,"+(.22*Math.sin(Math.PI*t)).toFixed(3)+"))";
+ }
+ spread.append(wrapper);
+ return {wrapper,paint};
+}
+
 function goSpread(start){
  const list=filtered();if(!list.length)return;
- const lastStart=mqMobile.matches?list.length-1:list.length-1-((list.length-1)%2);
- const s=Math.max(0,Math.min(start,lastStart));
- const prev=spreadStart(list);
+ const mobile=mqMobile.matches;
+ const lastStart=list.length-1-(mobile?0:(list.length-1)%2);
+ const s=Math.max(0,Math.min(start,lastStart)),prev=spreadStart(list);
  if(s===prev)return;
+ // A new navigation request settles the previous turn before opening the next page.
+ if(runningTurn)runningTurn.finish();
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){curId=pid(list[s]);renderPage();return}
+ const sign=s>prev?1:-1,spread=$("#adv-spread");
+ const oldPage=spread.querySelector(mobile||sign===-1?".adv-page.left":".adv-page.right");
+ const oldStationary=mobile?null:spread.querySelector(sign===1?".adv-page.left":".adv-page.right");
+ if(!oldPage){curId=pid(list[s]);renderPage();return}
+ const w=oldPage.getBoundingClientRect().width,h=oldPage.getBoundingClientRect().height;
+ if(w<10||h<10){curId=pid(list[s]);renderPage();return}
+ const oldTexture=prepareTexture(oldPage,w,h);
  curId=pid(list[s]);renderPage();
- if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
- const forward=s>prev;
- const page=$(mqMobile.matches||forward?".adv-page.left":".adv-page.right");
- if(page?.animate)page.animate([
-  {transformOrigin:forward?"right center":"left center",transform:`perspective(1200px) rotateY(${forward?-38:38}deg)`,filter:"brightness(.93)"},
-  {transformOrigin:forward?"right center":"left center",transform:"perspective(1200px) rotateY(0deg)",filter:"brightness(1)"}
- ],{duration:300,easing:"ease-out"});
+ const newStationary=mobile?null:spread.querySelector(sign===1?".adv-page.left":".adv-page.right");
+ const backPage=mobile?spread.querySelector(".adv-page.left"):newStationary;
+ if(!backPage)return;
+ const shadow=document.createElement("div");shadow.className="adv-curl-ground";shadow.setAttribute("aria-hidden","true");
+ let sheet=null,finished=false,frame=0;
+ const oldHeight=spread.style.height;
+ function finish(){
+  if(finished)return;finished=true;
+  if(frame)cancelAnimationFrame(frame);
+  sheet?.wrapper.remove();shadow.remove();
+  if(oldStationary?.isConnected&&newStationary)oldStationary.replaceWith(newStationary);
+  spread.style.height=oldHeight;spread.removeAttribute("aria-busy");
+  if(runningTurn?.finish===finish)runningTurn=null;
+ }
+ try{
+  spread.style.height=h+"px";spread.setAttribute("aria-busy","true");
+  spread.append(shadow);
+  sheet=buildDiagonalSheet(spread,oldTexture,backPage,w,h,sign,mobile);
+  if(oldStationary&&newStationary)newStationary.replaceWith(oldStationary);
+  runningTurn={finish};
+  function paint(t){
+   sheet.paint(t);
+   shadow.style.opacity=String(Math.sin(Math.PI*t)*.16);
+   shadow.style.background="radial-gradient(ellipse at "+(sign===1?"60%":"40%")+" 72%,#482e1466,transparent 65%)";
+  }
+  paint(0);
+  let first=null;
+  function tick(now){
+   if(finished)return;
+   if(!spread.isConnected){finish();return}
+   if(first===null)first=now;
+   const t=Math.min(1,Math.max(0,(now-first)/ADV_PAGE_TURN_MS));
+   if(t>=1){finish();return}
+   try{paint(t);frame=requestAnimationFrame(tick)}catch(e){finish();console.warn("冒險手帳翻頁動畫未完成",e)}
+  }
+  frame=requestAnimationFrame(tick);
+ }catch(e){finish();console.warn("冒險手帳翻頁動畫未完成",e)}
 }
+
 function flip(dir){const list=filtered();if(!list.length)return;goSpread(spreadStart(list)+dir*(mqMobile.matches?1:2))}
 function resetToFirst(){const list=filtered();if(list.length)curId=pid(list[0]);renderPage()}
 function makeDraggable(el){
@@ -270,28 +438,42 @@ function jobOptions(role,sel){
  return `<option value="">職業</option><optgroup label="${role} 常用職業">${pref.map(opt).join("")}</optgroup><optgroup label="其他職業">${others.map(opt).join("")}</optgroup>`;
 }
 function adventureOcrRows(members){
- return members.map(m=>({displayName:m.name,job:jobName(m.job),role:m.role,
+ return members.map(m=>({displayName:m.name,job:jobName(m.job),role:m.role,roleGroup:m.roleGroup,iconPreview:m.iconPreview,
   uncertain:Array.isArray(m.uncertain)?m.uncertain:[]}));
 }
 function adventureOcrPrevious(participants){
  return participants.map(x=>({name:x.displayName,playerId:x.playerId||"",job:JOB_CODES[x.job]||x.job||"",role:x.role||""}));
+}
+function sortPartyRows(dlg){
+ const party=dlg.querySelector("#adv-party");
+ const rows=Array.from(party.querySelectorAll(".adv-prow"));
+ const rank=row=>{const i=ROLES.indexOf(row.querySelector(".adv-p-role").value);return i<0?ROLES.length:i;};
+ const filled=row=>Number(Boolean(row.querySelector(".adv-p-name").value.trim()||row.querySelector(".adv-p-job").value));
+ const sorted=[...rows].sort((a,b)=>rank(a)-rank(b)||filled(b)-filled(a));
+ // Move the complete original row, including its selected job, name and OCR evidence.
+ if(sorted.some((row,i)=>row!==rows[i]))sorted.forEach(row=>party.appendChild(row));
 }
 function buildParty(dlg,prefill){
  const assigned=new Set((prefill||[]).map(p=>p.role).filter(r=>ROLES.includes(r)));
  const free=ROLES.filter(r=>!assigned.has(r));
  dlg.querySelector("#adv-party").innerHTML=ROLES.map((defaultRole,i)=>{
   const pre=prefill?.[i]||{};
-  const role=ROLES.includes(pre.role)?pre.role:(free.shift()||defaultRole);
+  const recognized=Boolean(prefill?.[i]);
+  const role=ROLES.includes(pre.role)?pre.role:recognized?"":(free.shift()||defaultRole);
   const job=jobName(pre.job);
   const uncertain=(pre.uncertain||[]).length>0;
+  const nameInput=`<input class="adv-p-name" list="adv-playerList" aria-label="玩家 ID" placeholder="玩家 ID" value="${esc(pre.displayName||pre.name||"")}">`;
+  const thumb=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(pre.iconPreview||"")?pre.iconPreview:"";
+  const groupName={tank:"坦克",heal:"補師",dps:"輸出"}[pre.roleGroup]||"定位待確認";
   return `<div class="adv-prow${uncertain?" adv-prow-uncertain":""}">
-  <input class="adv-p-name" list="adv-playerList" aria-label="玩家 ID" placeholder="玩家 ID" value="${esc(pre.displayName||pre.name||"")}">
-  <select class="adv-p-role" aria-label="職位">${ROLES.map(r=>`<option ${r===role?"selected":""}>${r}</option>`).join("")}</select>
+  ${thumb?`<div class="adv-id-field"><img class="adv-ocr-badge" src="${thumb}" alt="原圖職業徽章：${groupName}" title="${groupName}">${nameInput}</div>`:nameInput}
+  <select class="adv-p-role" aria-label="職位">${recognized?'<option value="">職位</option>':""}${ROLES.map(r=>`<option ${r===role?"selected":""}>${r}</option>`).join("")}</select>
   <select class="adv-p-job" aria-label="職業">${jobOptions(role,job)}</select>
   ${uncertain?`<span class="adv-ocr-warning">${esc(pre.uncertain.join("；"))}</span>`:""}</div>`}).join("");
  dlg.querySelectorAll(".adv-prow").forEach(row=>{
   const roleSel=row.querySelector(".adv-p-role");
-  roleSel.onchange=e=>{const j=row.querySelector(".adv-p-job");j.innerHTML=jobOptions(e.target.value,j.value)}});
+  roleSel.onchange=e=>{const j=row.querySelector(".adv-p-job");j.innerHTML=jobOptions(e.target.value,j.value);sortPartyRows(dlg)}});
+ sortPartyRows(dlg);
 }
 async function compressPhoto(file){ // 比照膠囊 compressPhoto
  if(file.size>20*1024*1024)throw Error('原始照片每張最多20MB');
@@ -306,6 +488,38 @@ async function compressPhoto(file){ // 比照膠囊 compressPhoto
   return await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=reject;rd.readAsDataURL(b)});
  }finally{img.close()}
 }
+let dutyChoice="";
+function wireDutyForm(dlg){
+ const cat=dlg.querySelector("#adv-fCat"),input=dlg.querySelector("#adv-fDuty"),date=dlg.querySelector("#adv-fDate"),box=dlg.querySelector("#adv-duty-match");
+ const signature=()=>cat.value+"|"+dutyKey(input.value);
+ function refresh(){
+  const all=pages.filter(p=>p.category===cat.value);
+  dlg.querySelector("#adv-duty-options").innerHTML=all.flatMap(p=>dutyNames(p)).map(n=>'<option value="'+esc(n)+'"></option>').join("");
+  const typed=input.value.trim(),exact=exactDuty(all,cat.value,typed),similar=similarDuties(all,cat.value,typed);
+  box.hidden=!typed||(!exact&&!similar.length);box.innerHTML="";
+  if(!typed)return;
+  if(exact){
+   const alias=typed!==exact.dutyName;
+   const same=exact.runs.some(r=>r.date===date.value);
+   box.innerHTML='<div class="adv-match-title">已找到既有副本 <strong>'+esc(exact.dutyName)+'</strong></div><div class="adv-form-sub">'+(alias?'名稱對應至 '+esc(exact.dutyName)+' · ':'')+(same?'當日已有紀錄，本次併入，不重複蓋章。':'寫入既有手帳頁面。')+'</div>';
+   return;
+  }
+  if(!similar.length)return;
+  if(dutyChoice===signature()){box.innerHTML='<div class="adv-match-title">已選擇建立新副本</div><div class="adv-form-sub">'+esc(typed)+'</div>';return;}
+  box.innerHTML='<div class="adv-match-title">找到可能相同的副本</div>'+similar.map((p,i)=>'<div class="adv-match-row"><div><strong>'+esc(p.dutyName)+'</strong><div class="adv-form-sub">'+countDates(p)+' 次通關</div></div><button type="button" class="adv-match-btn" data-duty-pick="'+i+'">使用既有副本</button></div>').join("")+'<div class="adv-match-end"><button type="button" class="adv-match-btn" id="adv-duty-new">仍建立新副本</button></div>';
+  box.querySelectorAll("[data-duty-pick]").forEach(b=>b.onclick=()=>{input.value=similar[Number(b.dataset.dutyPick)].dutyName;dutyChoice="";refresh()});
+  box.querySelector("#adv-duty-new").onclick=()=>{dutyChoice=signature();refresh()};
+ }
+ cat.onchange=()=>{dutyChoice="";refresh()};input.oninput=()=>{dutyChoice="";refresh()};date.onchange=refresh;
+ dlg._refreshDuty=()=>{dutyChoice="";refresh()};
+ dlg._resolveDuty=()=>{
+  const exact=exactDuty(pages,cat.value,input.value);
+  if(exact)return exact.dutyName;
+  if(similarDuties(pages,cat.value,input.value).length&&dutyChoice!==signature()){refresh();throw Error("請先選擇使用既有副本，或確認建立新副本。")}
+  return input.value.trim();
+ };
+}
+
 let resetWriteOcr=()=>{};
 function openWrite(){
  let dlg=document.querySelector("#adv-write-dialog");
@@ -317,9 +531,10 @@ function openWrite(){
   <div class="adv-grid">
   <div class="adv-field"><label>分類 *</label><select id="adv-fCat"><option>零式</option><option>滅本</option><option>極本</option><option>幻本</option></select></div>
   <div class="adv-field"><label>日期 *</label><input type="date" id="adv-fDate" required></div>
-  <div class="adv-field"><label>副本名 *（打字帶出已有副本，選了就是蓋章）</label><input id="adv-fDuty" list="adv-dutyList" placeholder="例如：滅暗雲" required></div>
+  <div class="adv-field"><label>副本名 *（打字帶出已有副本，選了就是蓋章）</label><input id="adv-fDuty" list="adv-duty-options" placeholder="例如：滅暗雲" required></div>
   <div class="adv-field"><label>初通關</label><label class="adv-check"><input type="checkbox" id="adv-fFirst"> 這是初通關</label></div>
   </div>
+  <datalist id="adv-duty-options"></datalist><div id="adv-duty-match" class="adv-match-box" hidden></div>
   <div class="adv-ocr-zone">貼上隊伍列表截圖，自動辨識在場的人與職業（辨識只在本機，截圖不上傳）
   <br><label class="adv-ocr-btn">選擇截圖辨識<input type="file" id="adv-ocr-file" accept="image/*" hidden></label>
   <div id="adv-ocr-msg" class="adv-ocr-msg" role="status"></div>
@@ -337,6 +552,7 @@ function openWrite(){
   <button type="submit" class="adv-submit">寫進手帳</button></div>
   </div></form>`;
   document.body.appendChild(dlg);
+  wireDutyForm(dlg);
   dlg.querySelector("#adv-cancel").onclick=()=>dlg.close();
   dlg.querySelector("#adv-fImages").onchange=e=>{
    const n=e.target.files.length;
@@ -368,7 +584,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v112');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v114');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -376,11 +592,11 @@ function openWrite(){
      if(!known.some(k=>k.name===x.displayName))known.push({name:x.displayName,playerId:x.playerId||""});
     const last=[...pages.flatMap(p=>p.runs)].sort((a,b)=>b.date.localeCompare(a.date))[0];
     const previous=adventureOcrPrevious(last?.participants||[]);
-    const {members}=await recognizePartyScreenshot(file,{known,previous,requireNameEvidence:true,onStatus:t=>{if(current())ocrMsg.textContent=t}});
+    const {members}=await recognizePartyScreenshot(file,{known,previous,requireNameEvidence:true,adventureBadges:true,onStatus:t=>{if(current())ocrMsg.textContent=t}});
     if(!current())return;
     buildParty(dlg,adventureOcrRows(members));
     const uncertain=members.filter(m=>m.uncertain?.length).length;
-    ocrMsg.textContent=`已帶入 ${members.length} 列${uncertain?`，其中 ${uncertain} 列需特別確認`:""}。職位為依職業與既有紀錄推定，請對照原圖確認後再送出。`;
+    ocrMsg.textContent=`已擷取 ${members.length} 列，辨識職業 ${members.filter(m=>m.job).length} 列${uncertain?`，其中 ${uncertain} 列需特別確認`:""}。職位為推定，請對照逐列徽章與原圖確認後再送出。`;
    }catch(e){if(current())ocrMsg.textContent="辨識失敗："+e.message+"（可對照原圖手動填寫）"}
   };
   ocrFile.onchange=e=>runOcr(e.target.files[0]);
@@ -390,7 +606,7 @@ function openWrite(){
   dlg.querySelector("#adv-write-form").addEventListener("submit",async e=>{
    e.preventDefault();
    const category=dlg.querySelector("#adv-fCat").value,date=dlg.querySelector("#adv-fDate").value,
-    duty=dlg.querySelector("#adv-fDuty").value.trim(),note=dlg.querySelector("#adv-fNote").value.trim(),
+    rawDuty=dlg.querySelector("#adv-fDuty").value.trim(),note=dlg.querySelector("#adv-fNote").value.trim(),
     first=dlg.querySelector("#adv-fFirst").checked,result=dlg.querySelector("#adv-write-result");
    const rows=[...dlg.querySelectorAll(".adv-prow")].map(row=>({
     role:row.querySelector(".adv-p-role").value,
@@ -399,7 +615,9 @@ function openWrite(){
    }));
    if(rows.some(x=>Boolean(x.displayName)!==Boolean(x.job))){result.textContent="請補齊已填寫玩家的 ID 與職業，或清除未參與的列";return}
    const parts=rows.filter(x=>x.displayName&&x.job);
-   if(!date||!duty){result.textContent="日期與副本名必填";return}
+   if(parts.some(x=>!ROLES.includes(x.role))){result.textContent="請選擇每位已填寫玩家的職位";return}
+   if(!date||!rawDuty){result.textContent="日期與副本名必填";return}
+   let duty;try{duty=dlg._resolveDuty()}catch(e){result.textContent=e.message;return}
    if(!parts.length){result.textContent="至少填一位在場的人與職業";return}
    const submitBtn=dlg.querySelector(".adv-submit");submitBtn.disabled=true;
    try{
@@ -410,9 +628,9 @@ function openWrite(){
      let p=pages.find(x=>x.category===category&&x.dutyName===duty),msg;
      if(!p){p={pageId:"",category,dutyName:duty,runs:[],notes:[]};pages.unshift(p);msg=`開了新的一頁：${category}・${duty}`}
      let r=p.runs.find(x=>x.date===date);
-     if(r){for(const x of parts){const ex=r.participants.find(y=>y.displayName===x.displayName);
+     if(r){if((r.imageCount||0)+images.length>5)throw Error("合併後每場最多五張照片");for(const x of parts){const ex=r.participants.find(y=>y.displayName===x.displayName);
        if(ex){ex.jobs=[...new Set([...(ex.jobs||[]),ex.job,x.job])];ex.job=x.job;ex.role=x.role}else r.participants.push({playerId:"",...x,jobs:[x.job]})}
-      if(first)r.isFirstClear=true;r.imageCount=Math.min(5,(r.imageCount||0)+images.length);
+      if(first)r.isFirstClear=true;r.imageCount=(r.imageCount||0)+images.length;
       msg=msg||"同一天已有紀錄：章不重複蓋，新的人已併入";
      }else{r={runId:"demo-"+Date.now(),date,participants:parts.map(x=>({playerId:"",...x})),notes:[],isFirstClear:first,imageCount:images.length};
       p.runs.push(r);msg=msg||`蓋章成功：${duty} 通關 ×${p.runs.length}`}
@@ -422,7 +640,7 @@ function openWrite(){
     }else{
      const out=await writeCall({action:'createRun',category,dutyName:duty,date,isFirstClear:first,
       participants:parts,note:note||null,images});
-     await loadData();curId=category+"|"+duty;filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();
+     await loadData();curId=pages.find(p=>p.pageId===out?.pageId)?pid(pages.find(p=>p.pageId===out.pageId)):category+"|"+(out?.dutyName||duty);filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();
      dlg.close();toast(out?.merged?"同一天已有紀錄：章不重複蓋，新的人已併入":"蓋章成功");
     }
     document.querySelector(".adv-book-zone")?.scrollIntoView({behavior:"smooth"});
@@ -440,8 +658,59 @@ function openWrite(){
  dlg.querySelector("#adv-img-msg").textContent="";dlg.querySelector("#adv-fImages").value="";
  dlg.querySelector("#adv-write-result").textContent="";
  resetWriteOcr();
+ dlg._refreshDuty();
  dlg.showModal();
+}let adventureAdmin=false;
+async function adventureAdminCall(data){
+ if(!adventureAdmin||demoMode)throw Error("僅限已登入的管理者操作");
+ return ctx.cloud.capsuleCall('urcAdventureWrite',{contract:'ADV-1',requestId:crypto.randomUUID(),...data},true);
 }
+function openMerge(){
+ if(!adventureAdmin||demoMode)return;
+ let dlg=document.querySelector("#adv-merge-dialog");
+ if(!dlg){
+  dlg=document.createElement("dialog");dlg.id="adv-merge-dialog";dlg.className="adv-dialog";
+  dlg.innerHTML='<div class="adv-form-body"><h2>合併副本</h2><p class="adv-form-sub">僅合併同分類副本。保留頁面的名稱將成為主要名稱。</p><div class="adv-field"><label for="adv-merge-cat">分類</label><select id="adv-merge-cat"><option>零式</option><option selected>滅本</option><option>極本</option><option>幻本</option></select></div><div class="adv-grid adv-merge-selects"><div class="adv-field"><label for="adv-merge-source">來源副本（合併後改為別名）</label><select id="adv-merge-source"></select></div><div class="adv-field"><label for="adv-merge-target">保留副本</label><select id="adv-merge-target"></select></div></div><div id="adv-merge-preview" class="adv-match-box" aria-live="polite"></div><label class="adv-merge-confirm"><input type="checkbox" id="adv-merge-check"> 我已確認這兩個名稱為同一個副本</label><p id="adv-merge-result" role="status"></p><div class="adv-form-actions"><button type="button" id="adv-merge-cancel">取消</button><button type="button" class="adv-submit" id="adv-merge-confirm" disabled>確認合併</button></div></div>';
+  document.body.appendChild(dlg);
+  const cat=dlg.querySelector("#adv-merge-cat"),src=dlg.querySelector("#adv-merge-source"),dest=dlg.querySelector("#adv-merge-target"),box=dlg.querySelector("#adv-merge-preview"),check=dlg.querySelector("#adv-merge-check"),confirmBtn=dlg.querySelector("#adv-merge-confirm"),result=dlg.querySelector("#adv-merge-result"),cancel=dlg.querySelector("#adv-merge-cancel");
+  let sequence=0,plan=null,saving=false;
+  const options=excluded=>'<option value="">請選擇副本</option>'+pages.filter(p=>p.pageId&&p.category===cat.value&&p.pageId!==excluded).map(p=>'<option value="'+esc(p.pageId)+'">'+esc(p.dutyName)+' · '+countDates(p)+' 次</option>').join("");
+  function reset(){src.innerHTML=options();dest.innerHTML=options(src.value);render();}
+  async function render(){
+   const seq=++sequence;plan=null;check.checked=false;check.disabled=true;confirmBtn.disabled=true;result.textContent="";
+   if(!src.value||!dest.value){box.innerHTML='<div class="adv-form-sub">請選擇來源副本及保留副本，以預覽合併結果。</div>';return;}
+   box.innerHTML='<div class="adv-form-sub">正在讀取合併預覽…</div>';
+   try{
+    const preview=await adventureAdminCall({action:'adminMergePreview',sourcePageId:src.value,targetPageId:dest.value});
+    if(seq!==sequence)return;
+    plan=preview;
+    box.innerHTML='<div class="adv-merge-route"><div><div class="adv-form-sub">來源副本</div><strong>'+esc(plan.sourceName)+'</strong><div class="adv-form-sub">通關 '+plan.sourceCount+' 次</div></div><span aria-hidden="true">→</span><div><div class="adv-form-sub">保留副本</div><strong>'+esc(plan.targetName)+'</strong><div class="adv-form-sub">通關 '+plan.targetCount+' 次</div></div></div><div class="adv-merge-total"><span>合併後通關次數</span><strong>'+plan.clearCount+' 次</strong></div><div class="adv-merge-details"><div>同日合併 <strong>'+plan.sameDates.length+' 天</strong>'+(plan.sameDates.length?' · '+plan.sameDates.map(d=>esc(d.replaceAll("-","."))).join("、"):'')+'</div><div>保留心得 <strong>'+plan.notes+' 則</strong> · 保留圖片 <strong>'+plan.images+' 張</strong></div><div>新增／保留別名：<strong>'+plan.aliases.map(esc).join("、")+'</strong></div></div>'+(plan.overflow.length?'<div class="adv-banner">無法合併：'+plan.overflow.map(esc).join("、")+' 的圖片合計超過 5 張，請先處理，系統不會刪除圖片。</div>':'');
+    check.disabled=Boolean(plan.overflow.length);
+   }catch(e){if(seq===sequence)box.textContent=e.message;}
+  }
+  cat.onchange=reset;
+  src.onchange=()=>{const old=dest.value;dest.innerHTML=options(src.value);if(old&&old!==src.value)dest.value=old;render()};
+  dest.onchange=render;check.onchange=()=>{confirmBtn.disabled=check.disabled||!check.checked||!plan||saving};
+  cancel.onclick=()=>{if(!saving){++sequence;dlg.close()}};
+  dlg.addEventListener('cancel',e=>{if(saving)e.preventDefault();else ++sequence});
+  confirmBtn.onclick=async()=>{
+   if(!adventureAdmin||!plan||!check.checked||check.disabled||saving)return;
+   const selected=plan;saving=true;confirmBtn.disabled=true;cat.disabled=src.disabled=dest.disabled=check.disabled=cancel.disabled=true;result.textContent="合併中…";
+   try{
+    const out=await adventureAdminCall({action:'adminMergePages',sourcePageId:selected.sourcePageId,targetPageId:selected.targetPageId,previewToken:selected.previewToken});
+    await loadData();const merged=pages.find(p=>p.pageId===out.pageId);
+    if(merged)curId=pid(merged);
+    filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();dlg.close();
+    if(demoMode){adventureAdmin=false;$("#adv-open-merge").hidden=true;toast("合併已完成，正式資料暫時讀取失敗，請重新整理。");}
+    else toast("合併完成："+selected.targetName);
+   }catch(e){await render();result.textContent="合併未確認："+e.message;}
+   finally{saving=false;cat.disabled=src.disabled=dest.disabled=cancel.disabled=false;confirmBtn.disabled=true;}
+  };
+  dlg._reset=reset;
+ }
+ dlg._reset();dlg.showModal();
+}
+
 function syncFilterUI(){
  root.querySelectorAll(".adv-cat-btn").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cat===filter.cat));
  $("#adv-search").value=filter.q;$("#adv-person").value=filter.person;
@@ -461,6 +730,7 @@ export async function mountAdventure(el,context){
  <input type="search" id="adv-search" placeholder="搜尋副本" aria-label="搜尋副本">
  <datalist id="adv-dutyList"></datalist>
  <button class="adv-write-btn" id="adv-open-write">＋ 寫一筆</button>
+ <button class="adv-match-btn" id="adv-open-merge" hidden>合併副本</button>
  </div>
  <section class="adv-book-zone">
  <div class="adv-book"><div class="adv-thickness" id="adv-thickL"></div>
@@ -478,8 +748,12 @@ export async function mountAdventure(el,context){
  $("#adv-prev").onclick=()=>flip(-1);$("#adv-next").onclick=()=>flip(1);
  $("#adv-first").onclick=()=>goSpread(0);$("#adv-last").onclick=()=>goSpread(Number.MAX_SAFE_INTEGER);
  $("#adv-open-write").onclick=openWrite;
+ $("#adv-open-merge").onclick=openMerge;
  mqMobile.onchange=()=>{if(root?.isConnected)renderPage()};
  await loadData();renderAll();
+ adventureAdmin=false;
+ if(!demoMode&&ctx?.cloud?.adventureAdminAllowed){try{adventureAdmin=await ctx.cloud.adventureAdminAllowed();}catch{}}
+ if(root===el&&root.isConnected)$("#adv-open-merge").hidden=!adventureAdmin;
 }
 /* 個人館足跡：只呈現 Steven 自己（displayName 判斷，正式接資料後改 playerId 比對，見交接說明） */
 export async function mountAdventureTrail(el,context,player){

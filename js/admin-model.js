@@ -71,6 +71,31 @@ export function firstParty(db,r){
  return r.firstPartyClear||(!db.coreContractVersion?firstPartyCandidate(db,r):null);
 }
 
+// Fellowship is a display-only representative configuration. Never modify clear/certificate records.
+function validFellowshipLineup(db,r,rows){
+ const ids=new Set(roster(db,r.raidId).map(x=>x.playerId));
+ if(!ids.size||ids.size>ROLES.length||!Array.isArray(rows)||rows.length!==ids.size)return false;
+ if(!rows.every(x=>x&&ids.has(x.playerId)&&ROLES.includes(x.role)))return false;
+ if(new Set(rows.map(x=>x.playerId)).size!==ids.size||new Set(rows.map(x=>x.role)).size!==ids.size)return false;
+ try{for(const x of rows)roleJob(db,x.job,x.role);}catch{return false}
+ return true;
+}
+export function fellowshipConfig(db,r){
+ if(!r||r.status==='locked')return null;
+ const ids=new Set(roster(db,r.raidId).map(x=>x.playerId));
+ const ordered=rows=>rows.map(({playerId,job,role})=>({playerId,job,role})).sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role));
+ const win=firstParty(db,r);
+ if(validFellowshipLineup(db,r,win?.lineup))return {source:'clear',sessionNumber:win.sessionNumber,date:win.date,lineup:ordered(win.lineup)};
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const history=db.sessions.filter(s=>s.raidId===r.raidId&&s.date&&s.date<=today&&Array.isArray(s.participants)).sort((a,b)=>b.date.localeCompare(a.date)||b.sessionNumber-a.sessionNumber);
+ for(const s of history){
+  const rows=s.participants.filter(x=>ids.has(x?.playerId));
+  if(validFellowshipLineup(db,r,rows))return {source:'session',sessionNumber:s.sessionNumber,date:s.date,lineup:ordered(rows)};
+ }
+ if(validFellowshipLineup(db,r,r.fellowshipLineup))return {source:'manual',lineup:ordered(r.fellowshipLineup)};
+ return null;
+}
+
 // A completed raid may only be extended using the same already-confirmed clear.
 export function promotionCandidate(db,r,pid,s){
  const t=r?.teamCompletion,w=r?.firstPartyClear;
@@ -128,6 +153,14 @@ export function plan(db,action,f){
  case 'roster':{
   const r=raid(db,f.raidId),p=player(db,f.playerId);const k=memberKey(r.raidId,p.playerId),old=lookup(db,'raidMembers',k),has=!!coll(db,r.raidId,p.playerId);need(r.status!=='cleared'||!!old?.collectionEligible===!!f.collectionEligible,'團隊通關後不可更改正式收藏名單');
   put('raidMembers',k,{raidId:r.raidId,playerId:p.playerId,joinedDate:old?.joinedDate??date(f.joinedDate),collectionEligible:!!f.collectionEligible,status:f.collectionEligible?(has?'cleared':'active'):(old?.collectionEligible||old?.status==='former'?'former':'companion'),interactionAllowed:!!f.interactionAllowed});if(r.rosterConfirmed&&!!old?.collectionEligible!==!!f.collectionEligible)put('raids',r.raidId,{rosterConfirmed:false});break;
+ }
+ case 'fellowshipLineup':{
+  const r=raid(db,f.raidId);need(r.status!=='locked','請先開始攻略');
+  const current=fellowshipConfig(db,r);
+  need(!current||current.source==='manual','已有完整實際隊伍配置，無須手動設定');
+  need(validFellowshipLineup(db,r,f.lineup),'須涵蓋所有正式團員，職位不得重複且職業須符合定位');
+  const lineup=f.lineup.map(({playerId,job,role})=>({playerId,job,role})).sort((a,b)=>ROLES.indexOf(a.role)-ROLES.indexOf(b.role));
+  put('raids',r.raidId,{fellowshipLineup:lineup});break;
  }
  case 'confirmRoster':{
   const r=raid(db,f.raidId);mutableRaid(r);need(roster(db,r.raidId).length>0,'請先建立正式收藏成員');need(f.confirm===true,'請確認名單及分母');put('raids',r.raidId,{rosterConfirmed:true});break;

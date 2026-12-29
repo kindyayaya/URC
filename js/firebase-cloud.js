@@ -5,7 +5,7 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
-const version='1.1.2';
+const version='1.1.4';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.
@@ -66,6 +66,10 @@ export async function adminCurrentUser(){
 }
 export async function observeAdminAuth(callback){
  admin??=make('urc-admin');await admin.auth.authStateReady();return onAuthStateChanged(admin.auth,callback);
+}
+// Reuse the existing Google administrator session; never request login from the public page.
+export async function adventureAdminAllowed(){
+ admin??=make('urc-admin');await admin.auth.authStateReady();return adminAllowed();
 }
 export async function adminAllowed(){
  const u=admin?.auth.currentUser;if(!u)return false;

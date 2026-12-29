@@ -266,6 +266,160 @@ function classifyIcon(data, W, H, cx, cy, scale) {
   return { ...best, margin: best.score - second };
 }
 
+// Adventure-specific badge localization; keep the original admin OCR path unchanged.
+function badgePixel(r,g,b){
+ const hi=Math.max(r,g,b),lo=Math.min(r,g,b),delta=hi-lo;
+ if(hi<=23||delta/hi<=.19)return -1;
+ const h=60*(hi===r?((g-b)/delta+6)%6:hi===g?(b-r)/delta+2:(r-g)/delta+4);
+ if(h>=188&&h<315)return 0; // blue: tank
+ if(h>=65&&h<=158)return 1;  // green: healer
+ if(h<=23||h>334)return 2;   // red: damage
+ if(h>23&&h<65&&r>65&&g>42&&r>b+15&&g>b+8)return 3; // gold glyph/frame
+ return -1;
+}
+function locateAdventureBadges(data,W,H,layout){
+ const {tops,scale,barX}=layout;
+ const xMax=Math.min(W,Math.ceil(barX+36*scale));
+ const yMin=Math.max(0,Math.floor(tops[0]-34*scale)),yMax=Math.min(H,Math.ceil(tops.at(-1)+20*scale));
+ const stride=xMax+1,rows=yMax-yMin;
+ const sums=Array.from({length:4},()=>new Int32Array((rows+1)*stride));
+ for(let y=0;y<rows;y++){
+  const run=[0,0,0,0];
+  for(let x=0;x<xMax;x++){
+   const i=((y+yMin)*W+x)*4,k=badgePixel(data[i],data[i+1],data[i+2]);
+   if(k>=0)run[k]++;
+   for(let c=0;c<4;c++)sums[c][(y+1)*stride+x+1]=sums[c][y*stride+x+1]+run[c];
+  }
+ }
+ const count=(k,x0,y0,x1,y1)=>{
+  x0=Math.max(0,x0);x1=Math.min(xMax,x1);y0=Math.max(0,y0-yMin);y1=Math.min(rows,y1-yMin);
+  if(x1<=x0||y1<=y0)return 0;
+  const a=sums[k];return a[y1*stride+x1]-a[y0*stride+x1]-a[y1*stride+x0]+a[y0*stride+x0];
+ };
+ const inner=Math.max(3,Math.round(11*scale)),outer=Math.max(inner+1,Math.round(16*scale)),border=Math.max(1,Math.round(3*scale));
+ const total=(2*inner+1)**2;
+ let best=null;
+ // Search the repeated badge column, not a fixed offset from the bar.
+ for(let cx=inner;cx<Math.min(xMax-inner,barX+Math.round(20*scale));cx++){
+  for(let oy=Math.round(-13*scale);oy<=Math.round(-4*scale);oy++){
+   const scores=[];
+   for(const top of tops){
+    const cy=top+oy;
+    const c=[0,1,2,3].map(k=>count(k,cx-inner,cy-inner,cx+inner+1,cy+inner+1));
+    const colors=c[0]+c[1]+c[2],dominant=Math.max(c[0],c[1],c[2]),gold=c[3]/total;
+    const left=count(3,cx-outer,cy-inner,cx-outer+border+1,cy+inner+1);
+    const right=count(3,cx+outer-border,cy-inner,cx+outer+1,cy+inner+1);
+    const frame=Math.min(left,right)/((2*inner+1)*(border+1));
+    const roleScore=dominant/total*(.4+.6*dominant/Math.max(1,colors));
+    scores.push(roleScore*(.12+.88*Math.min(gold/.16,1))+.35*Math.min(gold,.18)+.55*frame);
+   }
+   const ordered=[...scores].sort((a,b)=>a-b),median=(ordered[(ordered.length-1)>>1]+ordered[ordered.length>>1])/2;
+   const score=.8*scores.reduce((s,x)=>s+x,0)/scores.length+.2*median;
+   if(!best||score>best.score)best={cx,oy,score};
+  }
+ }
+ if(!best||best.score<.20)return null;
+ return {cx:best.cx,offset:best.oy,score:best.score};
+}
+function roleVotes(data,W,H,cx,cy,scale){
+ const half=Math.max(2,Math.round(10.5*scale)), votes=[0,0,0],size=(2*half+1)**2;
+ for(let y=Math.round(cy)-half;y<=Math.round(cy)+half;y++)for(let x=Math.round(cx)-half;x<=Math.round(cx)+half;x++){
+  if(x<0||x>=W||y<0||y>=H)continue;
+  const i=(y*W+x)*4,k=badgePixel(data[i],data[i+1],data[i+2]);if(k>=0&&k<3)votes[k]++;
+ }
+ const sorted=[0,1,2].sort((a,b)=>votes[b]-votes[a]),sum=votes.reduce((a,b)=>a+b,0),first=votes[sorted[0]],second=votes[sorted[1]];
+ const confidence=(first-second)/Math.max(1,sum);
+ const role=first/size>=.10&&confidence>=.045?['tank','heal','dps'][sorted[0]]:'';
+ return {role,confidence,votes};
+}
+function rankAdventureBadge(data,W,H,cx,cy,scale,top,role){
+ const pool=role==='tank'?TANK_JOBS:role==='heal'?HEALER_JOBS:DPS_JOBS;
+ const ranks=Object.fromEntries(pool.map(j=>[j,0]));
+ for(const gridScale of [25,27,29,31,33])for(const ox of [-2,0,2])for(const oy of [-2,0,2]){
+  const grid=gridScale*scale;
+  const gold=new Float32Array(1024),valid=new Float32Array(1024);
+  for(let j=0;j<32;j++)for(let k=0;k<32;k++){
+   const x=Math.round(cx+ox*scale+(k-15.5)*grid/32),y=Math.round(cy+oy*scale+(j-15.5)*grid/32),ix=j*32+k;
+   if(x<0||x>=W||y<0||y>=H||y>=top-1)continue;
+   const i=(y*W+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+   const c=badgePixel(r,g,b);
+   // Cyan HP/MP overlay and unclassifiable dark pixels don't prove absence of the glyph.
+   if((b>110&&g>95&&b>r+18&&g>r+15)|| (y>=top-1&&b>90&&g>80&&Math.max(r,g,b)-Math.min(r,g,b)<40))continue;
+   const v=r>69&&g>50&&r>b+10&&g>b+4&&r>=g*.92;
+   const roleIndex=role==='tank'?0:role==='heal'?1:2;
+   gold[ix]=v?1:0;
+   valid[ix]=(v||c===roleIndex)?1:.25;
+   // Ignore lower 4-6 pixels if a video health bar covers the badge.
+   if(y>top+1&&c!==roleIndex&&!v)valid[ix]=0;
+  }
+  for(const job of pool){
+   const temp=TEMPLATE_MASKS[job];let inter=0,union=0,tcount=0;
+   for(let i=0;i<1024;i++){
+    const weight=valid[i],a=gold[i],b=temp[i];
+    inter+=weight*a*b;union+=weight*(a+b-a*b);tcount+=weight*b;
+   }
+   const score=union&&tcount>25?inter/union:0;
+   ranks[job]=Math.max(ranks[job],score);
+  }
+ }
+ const sorted=Object.entries(ranks).sort((a,b)=>b[1]-a[1]);return sorted.slice(0,3);
+}
+function classifyAdventureBadge(data,W,H,cx,top,offset,scale){
+ const group=roleVotes(data,W,H,cx,top+offset,scale);
+ const cy=top+offset+Math.round(4*scale);
+ if(!group.role)return {job:'',candidate:'',score:0,margin:0,cy,...group};
+ const ranks=rankAdventureBadge(data,W,H,cx,cy,scale,top,group.role);
+ const [candidate,score]=ranks[0],margin=score-(ranks[1]?.[1]||0);
+ const job=score>=.42&&margin>=.05&&group.confidence>=.09?candidate:'';
+ return {job,candidate,score,margin,cy,...group};
+}
+function adventureBadgePreview(canvas,cx,cy,scale){
+ const half=Math.max(3,Math.round(17*scale));
+ const out=document.createElement('canvas');
+ out.width=out.height=2*half;
+ out.getContext('2d').drawImage(canvas,Math.round(cx)-half,Math.round(cy)-half,2*half,2*half,0,0,2*half,2*half);
+ return out.toDataURL('image/png');
+}
+function adventureNameRect(W,H,top,cx,scale){
+ const sx=Math.max(0,Math.min(W-1,Math.round(cx+40*scale))),ex=Math.min(W,Math.max(sx+1,Math.round(cx+242*scale)));
+ const sy=Math.max(0,Math.min(H-1,Math.round(top-23*scale))),ey=Math.min(H,Math.max(sy+1,Math.round(top-1*scale)));
+ return {sx,sy,sw:ex-sx,sh:ey-sy};
+}
+function cleanAdventureName(raw){
+ const name=String(raw||'').replace(/\s+/g,'');
+ const levelAt=Math.max(name.lastIndexOf('級'),name.lastIndexOf('级'));
+ return levelAt>=0?name.slice(levelAt+1).trim():name.replace(/^\d{1,3}(?=[^\d])/, '').trim();
+}
+function assignAdventureRoles(members){
+ const counts=new Map(),roles={tank:['MT','ST'],heal:['H1','H2'],dps:['D1','D2','D3','D4']};
+ const uses=r=>counts.get(r)||0;
+ const assign=(m,r)=>{m.role=r;counts.set(r,uses(r)+1);};
+ // A screenshot supplies role class and job, not an exact raid slot. Keep compatible previous slots when available.
+ for(const m of members){
+  const allowed=roles[m.roleGroup]||[];
+  if(allowed.includes(m.previousRole)&&!uses(m.previousRole))assign(m,m.previousRole);
+ }
+ // Reserve the conventional slots for strongly identified jobs before filling uncertain entries.
+ const preferred=m=>{
+  if(m.roleGroup==='tank')return ['MT','ST'];
+  if(m.roleGroup==='heal')return ['SCH','SGE'].includes(m.job)?['H2','H1']:['H1','H2'];
+  if(m.roleGroup==='dps'){
+   if(RANGED_JOBS.includes(m.job))return ['D3','D1','D2','D4'];
+   if(CASTER_JOBS.includes(m.job))return ['D4','D1','D2','D3'];
+   return ['D1','D2','D3','D4'];
+  }
+  return [];
+ };
+ for(const m of [...members].sort((a,b)=>Number(Boolean(b.job))-Number(Boolean(a.job)))){
+  if(m.role)continue;
+  const options=preferred(m);
+  // Non-standard parties may repeat positions; preserve the job read from the screenshot.
+  const slot=options.reduce((best,r)=>best===undefined||uses(r)<uses(best)?r:best,undefined);
+  if(slot)assign(m,slot);
+  else m.uncertain.push('定位尚未確認，請手動選擇職位');
+ }
+}
+
 // ---- OCR ----
 async function recognizeStrip(engine, sourceCanvas, sx, sy, sw, sh) {
   const { ort, session, characters } = engine;
@@ -360,7 +514,7 @@ function assignRoles(members) {
   for (const m of members) if (!m.role) m.role = take('MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4');
 }
 
-export function matchMembers(members, known = [], previous = [], {requireNameEvidence=false} = {}) {
+export function matchMembers(members, known = [], previous = [], {requireNameEvidence=false,adventureBadges=false} = {}) {
 // Match OCR names against known players / previous participants.
 const candidates = new Map();
 for (const item of known) {
@@ -403,16 +557,21 @@ for (const member of members) {
   else if (!member.playerId && member.rawName === member.name && member.ocrConfidence < 0.65) {
     member.uncertain.push(`ID「${member.name}」辨識信心較低，請確認`);
   }
-  if (member.jobScore < 0.34 || member.jobMargin < 0.04) {
+  if(adventureBadges){
+    if(!member.job){
+      const label={tank:'坦克',heal:'補師',dps:'輸出'}[member.roleGroup];
+      member.uncertain.push(label?`已辨識為${label}，職業圖案待確認`:'徽章／定位辨識信心不足，請手動選擇職業');
+    }
+  }else if (member.jobScore < 0.34 || member.jobMargin < 0.04) {
     member.uncertain.push('職業圖示辨識信心較低，請確認職業');
   }
   delete member.cy;
 }
-  assignRoles(members);
+  if(adventureBadges)assignAdventureRoles(members);else assignRoles(members);
   return members;
 }
 
-export async function recognizePartyScreenshot(file, { known = [], previous = [], requireNameEvidence = false, onStatus } = {}) {
+export async function recognizePartyScreenshot(file, { known = [], previous = [], requireNameEvidence = false, adventureBadges = false, onStatus } = {}) {
   const bitmap = await createImageBitmap(file);
   const maxWidth = 2560;
   const shrink = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
@@ -420,7 +579,7 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bitmap, 0, 0, W, H);
+  try{ctx.drawImage(bitmap, 0, 0, W, H)}finally{bitmap.close?.()}
   const data = ctx.getImageData(0, 0, W, H).data;
   const layout = detectLayout(data, W, H);
   if (!layout) {
@@ -428,14 +587,16 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
   }
   const { tops, scale, barX } = layout;
   onStatus?.('已找到隊伍列表，正在辨識職業圖示…');
+  const badges=adventureBadges?locateAdventureBadges(data,W,H,layout):null;
   const members = tops.map(top => {
-    const cy = top - 7 * scale;
-    const icon = classifyIcon(data, W, H, barX - 24 * scale, cy, scale);
+    const icon=adventureBadges?(badges?classifyAdventureBadge(data,W,H,badges.cx,top,badges.offset,scale):{job:'',score:0,margin:0,role:'',cy:top-7*scale}):classifyIcon(data,W,H,barX-24*scale,top-7*scale,scale);
+    const cy=adventureBadges?icon.cy:top-7*scale;
     return {
-      cy,
+      cy,top,
       job: icon.job,
       jobScore: icon.score,
       jobMargin: icon.margin,
+      ...(adventureBadges?{roleGroup:icon.role||'',iconPreview:badges?adventureBadgePreview(canvas,badges.cx,cy,scale):''}:{}),
       rawName: '',
       name: '',
       playerId: '',
@@ -445,19 +606,32 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
       uncertain: [],
     };
   });
-  const engine = await getSession(onStatus);
-  onStatus?.('正在辨識 ID…');
-  for (const member of members) {
-    const strip = await recognizeStrip(
-      engine, canvas,
-      barX + 23 * scale, member.cy - 16 * scale,
-      228 * scale, 26 * scale
-    );
-    member.rawName = cleanName(strip.text);
-    member.ocrConfidence = strip.confidence;
-    member.name = member.rawName;
+  let engine;
+  try{engine=await getSession(onStatus)}
+  catch(e){
+    if(!adventureBadges)throw e;
+    // Keep the successfully identified local badges even if the pre-existing ID OCR model cannot load.
+    onStatus?.('ID 辨識引擎無法載入，保留職業徽章結果以供人工填寫。');
+    for(const m of members)m.uncertain.push('ID 辨識引擎無法載入，請手動填寫');
   }
-  matchMembers(members, known, previous, {requireNameEvidence});
-  members.sort((a, b) => ['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(a.role) - ['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(b.role));
-  return { members, layout: { pitch: layout.pitch, barX: layout.barX } };
+  if(engine){
+    onStatus?.('正在辨識 ID…');
+    for(const member of members){
+      const r=adventureBadges&&badges?adventureNameRect(W,H,member.top,badges.cx,scale):{sx:barX+23*scale,sy:member.cy-16*scale,sw:228*scale,sh:26*scale};
+      try{
+        const strip=await recognizeStrip(engine,canvas,r.sx,r.sy,r.sw,r.sh);
+        member.rawName=adventureBadges?cleanAdventureName(strip.text):cleanName(strip.text);
+        member.ocrConfidence=strip.confidence;
+        member.name=member.rawName;
+      }catch(e){
+        if(!adventureBadges)throw e;
+        member.uncertain.push('此列 ID 辨識失敗，請手動填寫');
+      }
+    }
+  }
+  matchMembers(members,known,previous,{requireNameEvidence,adventureBadges});
+  for(const m of members)delete m.top;
+  // The Adventure form follows the screenshot's original row order; admin behavior stays as before.
+  if(!adventureBadges)members.sort((a,b)=>['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(a.role)-['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(b.role));
+  return {members,layout:{pitch:layout.pitch,barX:layout.barX,...(adventureBadges?{badgeX:badges?.cx??null}:{})}};
 }
