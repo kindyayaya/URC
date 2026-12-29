@@ -279,8 +279,11 @@ function badgePixel(r,g,b){
 }
 function locateAdventureBadges(data,W,H,layout){
  const {tops,scale,barX}=layout;
- const xMax=Math.min(W,Math.ceil(barX+36*scale));
- const yMin=Math.max(0,Math.floor(tops[0]-34*scale)),yMax=Math.min(H,Math.ceil(tops.at(-1)+20*scale));
+ // A bright cyan background may make barX zero even when all eight rows are found.
+ // Always include a badge search window of two row pitches from the left edge.
+ const searchRight=Math.max(barX+Math.round(20*scale),Math.round(90*scale));
+ const xMax=Math.min(W,Math.ceil(Math.max(barX+36*scale,108*scale)));
+ const yMin=Math.max(0,Math.floor(tops[0]-48*scale)),yMax=Math.min(H,Math.ceil(tops.at(-1)+20*scale));
  const stride=xMax+1,rows=yMax-yMin;
  const sums=Array.from({length:4},()=>new Int32Array((rows+1)*stride));
  for(let y=0;y<rows;y++){
@@ -300,8 +303,10 @@ function locateAdventureBadges(data,W,H,layout){
  const total=(2*inner+1)**2;
  let best=null;
  // Search the repeated badge column, not a fixed offset from the bar.
- for(let cx=inner;cx<Math.min(xMax-inner,barX+Math.round(20*scale));cx++){
-  for(let oy=Math.round(-13*scale);oy<=Math.round(-4*scale);oy++){
+ for(let cx=inner;cx<Math.min(xMax-inner,searchRight);cx++){
+  // The browser may detect the lower of two HP/MP peaks. Search the entire
+  // badge area above the row, not just the narrow band beside that peak.
+  for(let oy=Math.round(-27*scale);oy<=Math.round(-4*scale);oy++){
    const scores=[];
    for(const top of tops){
     const cy=top+oy;
@@ -319,7 +324,46 @@ function locateAdventureBadges(data,W,H,layout){
   }
  }
  if(!best||best.score<.20)return null;
- return {cx:best.cx,offset:best.oy,score:best.score};
+ const refined=refineAdventureBadgeCenters(data,W,H,layout,best.cx,best.oy);
+ return {cx:best.cx,offset:best.oy,score:best.score,centers:refined?.centers??null,frameVerified:refined?.verified??0};
+}
+// Only trust frame alignment when at least five rows independently provide
+// consistent gold top/bottom edges. Preserve the prior crop for blurry recordings.
+function refineAdventureBadgeCenters(data,W,H,{tops,scale},cx,offset){
+ const half=Math.max(3,Math.round(12*scale));
+ const goldLine=(y)=>{
+  if(y<0||y>=H)return 0;let n=0;
+  for(let x=Math.max(0,cx-half);x<=Math.min(W-1,cx+half);x++){
+   const i=(y*W+x)*4,r=data[i],g=data[i+1],b=data[i+2];
+   if(r>65&&g>42&&r>b+15&&g>b+8&&r>=g*.92)n++;
+  }
+  return n/(half*2+1);
+ };
+ const findFrame=(guess,search)=>{
+  const minDist=Math.round(29*scale),maxDist=Math.round(34*scale);
+  let best=null;
+  for(let up=Math.round(guess-search-maxDist/2);up<=Math.round(guess+search-minDist/2);up++){
+   const a=goldLine(up);if(a<.58)continue;
+   for(let dist=minDist;dist<=maxDist;dist++){
+    const down=up+dist,center=(up+down)/2;
+    if(Math.abs(center-guess)>search)continue;
+    const b=goldLine(down);if(b<.58)continue;
+    const score=(a+b)*.5+.25*Math.min(a,b)-.035*Math.abs(center-guess)/scale-.015*Math.abs(dist-31.5*scale)/scale;
+    if(!best||score>best.score)best={center,score};
+   }
+  }
+  return best;
+ };
+ const samples=tops.map(top=>findFrame(top+offset+Math.round(4*scale),Math.round(16*scale)));
+ const offsets=samples.flatMap((s,i)=>s?[s.center-tops[i]]:[]).sort((a,b)=>a-b);
+ const minimum=Math.min(5,tops.length);
+ if(offsets.length<minimum)return null;
+ const median=offsets[Math.floor(offsets.length/2)];
+ if(offsets.filter(x=>Math.abs(x-median)<=4*scale).length<minimum)return null;
+ // Recheck outliers at the consensus center: do not accept a neighboring
+ // glyph stroke as the border or count a projected center as a verified row.
+ const aligned=tops.map((top,i)=>samples[i]&&Math.abs(samples[i].center-top-median)<=4*scale?samples[i]:findFrame(top+median,Math.round(4*scale)));
+ return {verified:aligned.filter(Boolean).length,centers:tops.map((top,i)=>Math.round(aligned[i]?.center??top+median))};
 }
 function roleVotes(data,W,H,cx,cy,scale){
  const half=Math.max(2,Math.round(10.5*scale)), votes=[0,0,0],size=(2*half+1)**2;
@@ -364,11 +408,13 @@ function rankAdventureBadge(data,W,H,cx,cy,scale,top,role){
  }
  const sorted=Object.entries(ranks).sort((a,b)=>b[1]-a[1]);return sorted.slice(0,3);
 }
-function classifyAdventureBadge(data,W,H,cx,top,offset,scale){
- const group=roleVotes(data,W,H,cx,top+offset,scale);
- const cy=top+offset+Math.round(4*scale);
+function classifyAdventureBadge(data,W,H,cx,top,offset,scale,center=null){
+ const cy=center??(top+offset+Math.round(4*scale));
+ const group=roleVotes(data,W,H,cx,center===null?top+offset:cy-Math.round(4*scale),scale);
  if(!group.role)return {job:'',candidate:'',score:0,margin:0,cy,...group};
- const ranks=rankAdventureBadge(data,W,H,cx,cy,scale,top,group.role);
+ // Anchor the glyph mask to the actual badge center. A lower bar peak
+ // must not pull the comparison window into the bottom frame or overlay.
+ const ranks=rankAdventureBadge(data,W,H,cx,cy,scale,center===null?Math.min(top,cy+Math.round(8*scale)):cy+Math.round(8*scale),group.role);
  const [candidate,score]=ranks[0],margin=score-(ranks[1]?.[1]||0);
  const job=score>=.42&&margin>=.05&&group.confidence>=.09?candidate:'';
  return {job,candidate,score,margin,cy,...group};
@@ -388,7 +434,9 @@ function adventureNameRect(W,H,top,cx,scale){
 function cleanAdventureName(raw){
  const name=String(raw||'').replace(/\s+/g,'');
  const levelAt=Math.max(name.lastIndexOf('級'),name.lastIndexOf('级'));
- return levelAt>=0?name.slice(levelAt+1).trim():name.replace(/^\d{1,3}(?=[^\d])/, '').trim();
+ const player=levelAt>=0?name.slice(levelAt+1).trim():name.replace(/^\d{1,3}(?=[^\d])/, '').trim();
+ // The HUD replaces the actual player name while a cutscene is playing.
+ return /^(?:過場動[畫書]中|过场动[画书]中)$/.test(player)?'':player;
 }
 function assignAdventureRoles(members){
  const counts=new Map(),roles={tank:['MT','ST'],heal:['H1','H2'],dps:['D1','D2','D3','D4']};
@@ -571,25 +619,184 @@ for (const member of members) {
   return members;
 }
 
+// Frame-first detection, independent of an expected number of members.
+function detectAdventureFrames(data,W,H){
+ const xLimit=Math.min(W,Math.max(Math.floor(W*.22),Math.min(W,430)));
+ const yLimit=Math.min(H,Math.floor(H*.92));
+ const minLen=11,maxLen=80;
+ const gold=(x,y)=>{
+  if(x<0||x>=W||y<0||y>=H)return false;
+  const p=(y*W+x)*4,r=data[p],g=data[p+1],b=data[p+2];
+  return r>65&&g>42&&r>b+15&&g>b+8&&r>=g*.92;
+ };
+ const runs=Array.from({length:yLimit},()=>[]);
+ for(let y=0;y<yLimit;y++){
+  let start=-1,last=-1,n=0;
+  const finish=()=>{if(start>=0){const len=last-start+1;if(len>=minLen&&len<=maxLen&&n/len>=.82)runs[y].push({x:(start+last)/2,len});}start=last=-1;n=0};
+  for(let x=0;x<xLimit;x++){if(gold(x,y)){if(start<0)start=x;last=x;n++;}else if(start>=0&&x-last>2)finish();}
+  finish();
+ }
+ const possible=[];
+ const cyan=(x,y)=>{if(x<0||x>=W||y<0||y>=H)return false;const p=(y*W+x)*4,r=data[p],g=data[p+1],b=data[p+2];return b>115&&g>95&&b>r+18;};
+ // A real party badge is followed by an HP/MP bar, not just a similarly colored background.
+ const barScore=(cx,cy,s)=>{
+  const x1=Math.round(cx+25*s),x2=Math.min(W,Math.round(cx+240*s));
+  if(x2-x1<50*s)return 0;
+  const hit=y=>{let n=0;for(let x=x1;x<x2;x++)if(cyan(x,y))n++;return n/(x2-x1);};
+  let best=0;
+  for(let y=Math.round(cy+4*s);y<=Math.round(cy+18*s);y++){
+   const c=hit(y),contrast=c-Math.min(hit(y-Math.round(5*s)),hit(y+Math.round(5*s)));
+   best=Math.max(best,c*.35+Math.max(0,contrast)*.65);
+  }
+  return best;
+ };
+ for(let y=0;y<yLimit;y++)for(const a of runs[y]){
+  const minH=Math.max(16,Math.round(a.len*.87)),maxH=Math.min(82,Math.round(a.len*1.5));
+  for(let h=minH;h<=maxH&&y+h<yLimit;h++)for(const b of runs[y+h]){
+   if(Math.abs(a.x-b.x)>Math.max(3,h*.12)||Math.abs(a.len-b.len)>h*.38)continue;
+   if(b.len<h*.62||a.len<h*.62)continue;
+   const cx=Math.round((a.x+b.x)/2),cy=Math.round(y+h/2),s=h/31.5;
+   // Score the two vertical gold borders. Use the stronger of nearby columns to allow rounded corners.
+   const side=(dir)=>{
+    let best=0;
+    for(let xx=Math.round(cx+dir*h/2)-Math.round(3*s);xx<=Math.round(cx+dir*h/2)+Math.round(3*s);xx++){
+     let n=0,len=0;for(let yy=y+Math.round(4*s);yy<=y+h-Math.round(4*s);yy++){len++;if(gold(xx,yy))n++;}
+     best=Math.max(best,n/Math.max(1,len));
+    }
+    return best;
+   };
+   const l=side(-1),r=side(1);if(Math.min(l,r)<.43)continue;
+   const group=roleVotes(data,W,H,cx,cy-Math.round(4*s),s);
+   if(!group.role||group.confidence<.09)continue;
+   const bar=barScore(cx,cy,s);if(bar<.17)continue;
+   const quality=(l+r)*.3+bar*.55+.15*Math.min(a.len,b.len)/h;
+   possible.push({cx,cy,h,s,quality,bar});
+  }
+ }
+ // Consolidate duplicate candidate pairs for the same badge.
+ possible.sort((a,b)=>b.quality-a.quality);
+ const found=[];
+ for(const p of possible){
+  if(found.some(q=>Math.abs(p.cx-q.cx)<Math.min(p.h,q.h)*.42&&Math.abs(p.cy-q.cy)<Math.min(p.h,q.h)*.48))continue;
+  found.push(p);if(found.length>=160)break;
+ }
+ // Derive the pitch from pairs of actual frame candidates, then confirm every
+ // predicted row separately using both gold frame edges, role and HP bar.
+ const line=(cx,y,s)=>{
+  const half=Math.max(3,Math.round(12*s));let n=0;
+  for(let x=cx-half;x<=cx+half;x++)if(gold(x,y))n++;
+  return n/(2*half+1);
+ };
+ const verify=(cx,guess,s)=>{
+  let best=null;const rad=Math.round(5*s),lo=Math.round(29*s),hi=Math.round(34*s);
+  for(let top=Math.round(guess-rad-hi/2);top<=Math.round(guess+rad-lo/2);top++){
+   const a=line(cx,top,s);if(a<.55)continue;
+   for(let dist=lo;dist<=hi;dist++){
+    const cy=Math.round(top+dist/2);if(Math.abs(cy-guess)>rad)continue;
+    const b=line(cx,top+dist,s);if(b<.55)continue;
+    const role=roleVotes(data,W,H,cx,cy-Math.round(4*s),s);
+    if(!role.role||role.confidence<.09)continue;
+    const bar=barScore(cx,cy,s);if(bar<.20)continue;
+    const score=.45*(a+b)+.2*bar-.035*Math.abs(cy-guess)/s-.02*Math.abs(dist-31.5*s)/s;
+    if(!best||score>best.score)best={cy,score};
+   }
+  }
+  return best;
+ };
+ let best=null;
+ for(const first of found){
+  const pairs=found.filter(q=>q.cy>first.cy&&Math.abs(q.cx-first.cx)<=Math.max(3,first.h*.15)&&Math.abs(q.h-first.h)<=Math.max(4,first.h*.22))
+   .flatMap(q=>[1,2,3].map(gap=>({q,pitch:(q.cy-first.cy)/gap}))).filter(p=>p.pitch>=first.h*1.18&&p.pitch<=first.h*1.7);
+  for(const {q,pitch} of pairs){
+   const s=pitch/45,cx=Math.round((first.cx+q.cx)/2);
+   const seq=[];
+   // The seeds may be separated by a weak frame; verify all intervening rows.
+   for(let k=-1;k>=-7;k--){const row=verify(cx,first.cy+k*pitch,s);if(!row)break;seq.unshift(row);}
+   for(let k=0;k<8&&seq.length<8;k++){const row=verify(cx,first.cy+k*pitch,s);if(!row)break;seq.push(row);}
+   if(seq.length<2)continue;
+   const score=seq.length*2+seq.reduce((v,p)=>v+p.score,0)/seq.length;
+   if(!best||score>best.score)best={seq,score,cx,pitch};
+  }
+ }
+ // A single well-formed badge plus a distinctive bar is also a valid party row.
+ if(!best){
+  const seed=found.find(x=>x.bar>.55&&x.quality>.95&&x.cx<Math.max(100,W*.12));
+  if(seed){const p=seed.h*45/31.5,row=verify(seed.cx,seed.cy,p/45);if(row)best={seq:[row],score:row.score,cx:seed.cx,pitch:p};}
+ }
+ if(!best)return null;
+ const {seq,cx}=best,pitch=seq.length>1?(seq.at(-1).cy-seq[0].cy)/(seq.length-1):best.pitch,scale=pitch/45;
+ const centers=seq.map(p=>p.cy),tops=centers.map(c=>c+Math.round(9*scale));
+ return {layout:{tops,pitch,scale,barX:Math.round(cx+24*scale)},badges:{cx,offset:-Math.round(13*scale),score:seq.reduce((v,p)=>v+p.score,0)/seq.length,centers}};
+
+}
+
 export async function recognizePartyScreenshot(file, { known = [], previous = [], requireNameEvidence = false, adventureBadges = false, onStatus } = {}) {
   const bitmap = await createImageBitmap(file);
   const maxWidth = 2560;
   const shrink = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
-  const W = Math.round(bitmap.width * shrink), H = Math.round(bitmap.height * shrink);
   const canvas = document.createElement('canvas');
-  canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  try{ctx.drawImage(bitmap, 0, 0, W, H)}finally{bitmap.close?.()}
-  const data = ctx.getImageData(0, 0, W, H).data;
-  const layout = detectLayout(data, W, H);
+  let W,H,data,layout,badges,icons;
+  // Video frames and game screenshots have different HUD sizes. Retry only
+  // when the initial Adventure pass cannot locate the list or identify any job.
+  const scan=ratio=>{
+    W=Math.max(1,Math.round(bitmap.width*ratio));H=Math.max(1,Math.round(bitmap.height*ratio));
+    canvas.width=W;canvas.height=H;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(bitmap,0,0,W,H);
+    data=ctx.getImageData(0,0,W,H).data;
+    layout=detectLayout(data,W,H);badges=null;icons=null;
+    if(!adventureBadges)return layout?0:-1;
+    const classify=()=>layout&&badges?layout.tops.map((top,i)=>classifyAdventureBadge(data,W,H,badges.cx,top,badges.offset,layout.scale,badges.centers?.[i]??null)):null;
+    if(layout)badges=locateAdventureBadges(data,W,H,layout);
+    // Retain the verified R6 full-party path only when ALL 8 frames are supported.
+    const originalIcons=classify();
+    if(layout&&(badges?.frameVerified===layout.tops.length||
+       (badges?.frameVerified===layout.tops.length-1&&originalIcons?.every(i=>i.job)))){
+      // An obscured frame edge is also acceptable if its glyph was confidently identified.
+      icons=originalIcons;
+    }else{
+      const previousLayout=layout,previousBadges=badges,previousIcons=originalIcons;
+      const actual=detectAdventureFrames(data,W,H);
+      if(actual){
+        layout=actual.layout;
+        const refined=locateAdventureBadges(data,W,H,layout);
+        badges=refined?.frameVerified===layout.tops.length?refined:actual.badges;
+        icons=classify();
+      }else if(previousLayout&&previousBadges&&previousIcons?.length===8&&previousIcons.every(i=>i.role&&i.score>=.30)&&previousIcons.filter(i=>i.job).length>=3){
+        // A blurry recording may lack visible outer frames. Keep the old 8 rows
+        // only when every row independently contains recognizable glyph evidence.
+        layout=previousLayout;badges=previousBadges;icons=previousIcons;
+      }else{layout=null;badges=null;icons=null;return -1;}
+    }
+    return layout.tops.length*100+icons.filter(x=>x.job).length*10+icons.filter(x=>x.role).length;
+  };
+  try{
+    let bestRatio=shrink,bestScore=scan(shrink),lastRatio=shrink;
+    // A sharply located badge column with missing jobs also merits a retry.
+    // Do not repeatedly upscale low-resolution video badges just to force guesses.
+    const complete=()=>!!icons?.length&&icons.every(x=>x.job);
+    if(adventureBadges&&(!layout||(!complete()&&(!icons?.some(x=>x.job)||badges?.score>=.62)))){
+      onStatus?.('正在重新定位隊伍列表與職業徽章…');
+      const attempts=[.8,1.25,.65,1.6].map(f=>Math.min(shrink*f,maxWidth/bitmap.width));
+      const used=new Set([Math.round(bitmap.width*shrink)]);
+      for(const ratio of attempts){
+        const width=Math.round(bitmap.width*ratio);
+        if(used.has(width))continue;used.add(width);
+        lastRatio=ratio;
+        const score=scan(ratio);
+        if(score>bestScore){bestScore=score;bestRatio=ratio;}
+        if(bestRatio===ratio&&complete())break; // every independently detected row has a job
+      }
+      if(bestRatio!==lastRatio)scan(bestRatio);
+    }
+  }finally{bitmap.close?.();}
   if (!layout) {
     throw new Error('找不到隊伍列表。請用包含左側隊伍列表（職業圖示、ID、血條）的完整遊戲截圖再試一次');
   }
   const { tops, scale, barX } = layout;
   onStatus?.('已找到隊伍列表，正在辨識職業圖示…');
-  const badges=adventureBadges?locateAdventureBadges(data,W,H,layout):null;
-  const members = tops.map(top => {
-    const icon=adventureBadges?(badges?classifyAdventureBadge(data,W,H,badges.cx,top,badges.offset,scale):{job:'',score:0,margin:0,role:'',cy:top-7*scale}):classifyIcon(data,W,H,barX-24*scale,top-7*scale,scale);
+  const members = tops.map((top,i) => {
+    const icon=adventureBadges?(icons?.[i]||{job:'',score:0,margin:0,role:'',cy:top-7*scale}):classifyIcon(data,W,H,barX-24*scale,top-7*scale,scale);
     const cy=adventureBadges?icon.cy:top-7*scale;
     return {
       cy,top,
@@ -617,7 +824,7 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
   if(engine){
     onStatus?.('正在辨識 ID…');
     for(const member of members){
-      const r=adventureBadges&&badges?adventureNameRect(W,H,member.top,badges.cx,scale):{sx:barX+23*scale,sy:member.cy-16*scale,sw:228*scale,sh:26*scale};
+      const r=adventureBadges&&badges?adventureNameRect(W,H,badges.centers?member.cy+Math.round(9*scale):Math.min(member.top,member.cy+Math.round(9*scale)),badges.cx,scale):{sx:barX+23*scale,sy:member.cy-16*scale,sw:228*scale,sh:26*scale};
       try{
         const strip=await recognizeStrip(engine,canvas,r.sx,r.sy,r.sw,r.sh);
         member.rawName=adventureBadges?cleanAdventureName(strip.text):cleanName(strip.text);

@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.1.4 前端）
+// URC 冒險手帳（V1.1.5 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v114';
+import {JOB_NAMES,jobName} from './job-names.js?v=v115';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -454,12 +454,9 @@ function sortPartyRows(dlg){
  if(sorted.some((row,i)=>row!==rows[i]))sorted.forEach(row=>party.appendChild(row));
 }
 function buildParty(dlg,prefill){
- const assigned=new Set((prefill||[]).map(p=>p.role).filter(r=>ROLES.includes(r)));
- const free=ROLES.filter(r=>!assigned.has(r));
- dlg.querySelector("#adv-party").innerHTML=ROLES.map((defaultRole,i)=>{
-  const pre=prefill?.[i]||{};
-  const recognized=Boolean(prefill?.[i]);
-  const role=ROLES.includes(pre.role)?pre.role:recognized?"":(free.shift()||defaultRole);
+ const party=dlg.querySelector("#adv-party"),add=dlg.querySelector("#adv-add-player");
+ const recognized=Array.isArray(prefill);
+ const renderRow=(pre,role,isRecognized)=>{
   const job=jobName(pre.job);
   const uncertain=(pre.uncertain||[]).length>0;
   const nameInput=`<input class="adv-p-name" list="adv-playerList" aria-label="玩家 ID" placeholder="玩家 ID" value="${esc(pre.displayName||pre.name||"")}">`;
@@ -467,13 +464,27 @@ function buildParty(dlg,prefill){
   const groupName={tank:"坦克",heal:"補師",dps:"輸出"}[pre.roleGroup]||"定位待確認";
   return `<div class="adv-prow${uncertain?" adv-prow-uncertain":""}">
   ${thumb?`<div class="adv-id-field"><img class="adv-ocr-badge" src="${thumb}" alt="原圖職業徽章：${groupName}" title="${groupName}">${nameInput}</div>`:nameInput}
-  <select class="adv-p-role" aria-label="職位">${recognized?'<option value="">職位</option>':""}${ROLES.map(r=>`<option ${r===role?"selected":""}>${r}</option>`).join("")}</select>
+  <select class="adv-p-role" aria-label="職位">${isRecognized?'<option value="">職位</option>':""}${ROLES.map(r=>`<option ${r===role?"selected":""}>${r}</option>`).join("")}</select>
   <select class="adv-p-job" aria-label="職業">${jobOptions(role,job)}</select>
-  ${uncertain?`<span class="adv-ocr-warning">${esc(pre.uncertain.join("；"))}</span>`:""}</div>`}).join("");
- dlg.querySelectorAll(".adv-prow").forEach(row=>{
+  ${uncertain?`<span class="adv-ocr-warning">${esc(pre.uncertain.join("；"))}</span>`:""}</div>` };
+ const initial=recognized?prefill.map(pre=>renderRow(pre,ROLES.includes(pre.role)?pre.role:"",true)):ROLES.map(role=>renderRow({},role,false));
+ party.innerHTML=initial.join("");
+ const bindRows=()=>dlg.querySelectorAll(".adv-prow").forEach(row=>{
   const roleSel=row.querySelector(".adv-p-role");
-  roleSel.onchange=e=>{const j=row.querySelector(".adv-p-job");j.innerHTML=jobOptions(e.target.value,j.value);sortPartyRows(dlg)}});
- sortPartyRows(dlg);
+  roleSel.onchange=e=>{const j=row.querySelector(".adv-p-job");j.innerHTML=jobOptions(e.target.value,j.value);sortPartyRows(dlg)}
+ });
+ bindRows();sortPartyRows(dlg);
+ if(add){
+  add.hidden=!recognized||initial.length>=ROLES.length;
+  add.onclick=()=>{
+   const rows=Array.from(party.querySelectorAll(".adv-prow"));
+   if(rows.length>=ROLES.length)return;
+   const assigned=new Set(rows.map(row=>row.querySelector(".adv-p-role").value));
+   const role=ROLES.find(r=>!assigned.has(r))||ROLES[0];
+   party.insertAdjacentHTML("beforeend",renderRow({},role,false));bindRows();sortPartyRows(dlg);
+   add.hidden=rows.length+1>=ROLES.length;
+  };
+ }
 }
 async function compressPhoto(file){ // 比照膠囊 compressPhoto
  if(file.size>20*1024*1024)throw Error('原始照片每張最多20MB');
@@ -536,13 +547,14 @@ function openWrite(){
   </div>
   <datalist id="adv-duty-options"></datalist><div id="adv-duty-match" class="adv-match-box" hidden></div>
   <div class="adv-ocr-zone">貼上隊伍列表截圖，自動辨識在場的人與職業（辨識只在本機，截圖不上傳）
-  <br><label class="adv-ocr-btn">選擇截圖辨識<input type="file" id="adv-ocr-file" accept="image/*" hidden></label>
+  <br><label class="adv-ocr-btn">選擇截圖辨識<input type="file" id="adv-ocr-file" accept="image/*" hidden></label><span class="adv-ocr-drop-hint"> 或將圖片拖拉至此區</span>
   <div id="adv-ocr-msg" class="adv-ocr-msg" role="status"></div>
   <div id="adv-ocr-preview" hidden>
   <button type="button" id="adv-ocr-zoom" class="adv-ocr-zoom" aria-pressed="false">放大原圖</button>
   <div id="adv-ocr-preview-scroll"><img id="adv-ocr-preview-img" alt="隊伍列表辨識原圖"></div>
   </div></div>
   <div class="adv-party" id="adv-party"></div>
+  <button type="button" id="adv-add-player" class="adv-ocr-zoom" style="margin-top:8px" hidden>＋ 新增玩家</button>
   <datalist id="adv-playerList"></datalist>
   <div class="adv-field" style="margin-top:16px"><label>一句話（選填）</label><textarea id="adv-fNote" rows="2" placeholder="今天發生了什麼事？"></textarea></div>
   <div class="adv-upload">截圖上傳（比照時光膠囊：瀏覽器壓縮成 WebP、長邊 1920px、目標 300KB、上限 500KB、最多 5 張、不存原圖）<br>
@@ -584,7 +596,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v114');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v115');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -599,6 +611,28 @@ function openWrite(){
     ocrMsg.textContent=`已擷取 ${members.length} 列，辨識職業 ${members.filter(m=>m.job).length} 列${uncertain?`，其中 ${uncertain} 列需特別確認`:""}。職位為推定，請對照逐列徽章與原圖確認後再送出。`;
    }catch(e){if(current())ocrMsg.textContent="辨識失敗："+e.message+"（可對照原圖手動填寫）"}
   };
+  const ocrZone=ocrFile.closest(".adv-ocr-zone");
+  const fileDrag=e=>Array.from(e.dataTransfer?.types||[]).includes("Files");
+  let dragDepth=0;
+  ocrZone.addEventListener("dragenter",e=>{
+   if(!fileDrag(e))return;
+   e.preventDefault();e.stopPropagation();dragDepth++;ocrZone.classList.add("adv-ocr-dragover");
+  });
+  ocrZone.addEventListener("dragover",e=>{
+   if(!fileDrag(e))return;
+   e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect="copy";ocrZone.classList.add("adv-ocr-dragover");
+  });
+  ocrZone.addEventListener("dragleave",e=>{
+   if(!fileDrag(e))return;
+   e.preventDefault();e.stopPropagation();if(--dragDepth<=0){dragDepth=0;ocrZone.classList.remove("adv-ocr-dragover");}
+  });
+  ocrZone.addEventListener("drop",e=>{
+   e.preventDefault();e.stopPropagation();dragDepth=0;ocrZone.classList.remove("adv-ocr-dragover");
+   const files=Array.from(e.dataTransfer?.files||[]);
+   if(files.length!==1||!files[0].type.startsWith("image/")){ocrMsg.textContent="請拖拉一張圖片檔案進行辨識。";return;}
+   runOcr(files[0]);
+  });
+  dlg.addEventListener("close",()=>{dragDepth=0;ocrZone.classList.remove("adv-ocr-dragover");});
   ocrFile.onchange=e=>runOcr(e.target.files[0]);
   dlg.addEventListener("paste",e=>{
    const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith("image/"));

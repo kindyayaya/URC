@@ -469,6 +469,8 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 .adv-check{display:flex;align-items:center;gap:8px;height:44px}
 .adv-check input{width:20px;height:20px;accent-color:#e0a458}
 .adv-ocr-zone{margin-top:16px;border:1.5px dashed #c9a86a;border-radius:8px;padding:16px;text-align:center;color:#c4aca4;background:#241517}
+.adv-ocr-zone.adv-ocr-dragover{border-color:#f2cd89;background:#39251f;box-shadow:inset 0 0 0 1px #f2cd89}
+.adv-ocr-drop-hint{font-size:.85rem;color:inherit}
 .adv-ocr-btn{display:inline-block;margin-top:8px;border:1px solid #dcc38c;background:linear-gradient(#c8ae76,#a5894e);color:#241517;border-radius:6px;padding:8px 18px;font-weight:700;min-height:42px;cursor:pointer}
 .adv-ocr-msg{font-size:13px;margin-top:6px}
 #adv-ocr-preview{margin-top:10px}
