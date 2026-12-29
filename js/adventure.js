@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.1.5 前端）
+// URC 冒險手帳（V1.1.7 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v115';
+import {JOB_NAMES,jobName} from './job-names.js?v=v117';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -99,6 +99,7 @@ let curId="滅本|滅暗雲";
 try{curId=localStorage.getItem(LS_MARK)||curId}catch{}
 const mqMobile=matchMedia("(max-width:760px)");
 
+const CAT_ORDER=["極本","幻本","零式","滅本"];
 function normalizePages(raw){
  return (raw||[]).map(p=>({
   pageId:p.pageId||"",category:p.category,dutyName:p.dutyName,aliases:Array.isArray(p.aliases)?p.aliases.filter(n=>typeof n==="string"):[],
@@ -109,7 +110,7 @@ function normalizePages(raw){
    notes:(r.notes||[]).map(n=>({noteId:n.noteId||"",authorId:n.authorId||"",authorName:n.authorName||n.author||"",content:n.content||n.text||"",revision:n.revision??1,editable:!!n.editable,createdAt:n.createdAt||""}))
   })),
   notes:(p.notes||[]).map(n=>({noteId:n.noteId||"",authorId:n.authorId||"",authorName:n.authorName||n.author||"",content:n.content||n.text||"",revision:n.revision??1,editable:!!n.editable,createdAt:n.createdAt||""}))
- }));
+ })).sort((a,b)=>{const ra=CAT_ORDER.indexOf(a.category),rb=CAT_ORDER.indexOf(b.category);return (ra<0?CAT_ORDER.length:ra)-(rb<0?CAT_ORDER.length:rb)});
 }
 async function loadData(){
  demoMode=true;loadError="";
@@ -149,11 +150,9 @@ function pageHTML(p,side,fold){
  ${fold?`<button class="adv-fold ${fold}" data-fold="${fold}" aria-label="${fold==="prev"?"上一攤":"下一攤"}"></button>`:""}
  <div class="adv-page-head"><div><div class="adv-page-meta">${esc(meta)}</div><div class="adv-page-title">${esc(p.dutyName)}</div></div>
  <div class="adv-stamp"><span>通關</span><span>×${runs.length}</span></div></div>
- <div class="adv-sec-title">誰用什麼職業通關過<small>往下滑看全部（可拖曳）</small></div>
  <div class="adv-scrollbox adv-peopleBox"><div class="adv-people">
  ${people.map(e=>`<div class="adv-person"><b>${esc(e.name)}</b>${CORE.includes(e.name)?"":'<span class="adv-other">其他人</span>'}<span class="adv-cnt">來 ${e.count} 次</span><div class="adv-jobs">${[...e.jobs].map(j=>`<span class="adv-job ${JOB_ROLE[j]||"dps"}">${esc(j)}</span>`).join("")}</div></div>`).join("")||'<p class="adv-empty">還沒有紀錄。</p>'}
  </div></div>
- <div class="adv-sec-title">每一場紀錄<small>最新在上，往下滑（可拖曳）</small></div>
  <div class="adv-scrollbox adv-runsBox">
  ${runs.map(r=>`<div class="adv-run"><span class="adv-date">${esc(r.date.slice(5).replace("-","/"))}</span>${r.participants.map(x=>esc(x.displayName)+"（"+esc(x.job)+"）").join("、")}${r.isFirstClear?'<span class="adv-first">初通關</span>':""}
  ${r.notes.map(noteHTML).join("")}
@@ -540,7 +539,7 @@ function openWrite(){
   <h2>寫一筆</h2>
   <p class="adv-form-sub" id="adv-write-sub"></p>
   <div class="adv-grid">
-  <div class="adv-field"><label>分類 *</label><select id="adv-fCat"><option>零式</option><option>滅本</option><option>極本</option><option>幻本</option></select></div>
+  <div class="adv-field"><label>分類 *</label><select id="adv-fCat"><option>極本</option><option>幻本</option><option>零式</option><option>滅本</option></select></div>
   <div class="adv-field"><label>日期 *</label><input type="date" id="adv-fDate" required></div>
   <div class="adv-field"><label>副本名 *（打字帶出已有副本，選了就是蓋章）</label><input id="adv-fDuty" list="adv-duty-options" placeholder="例如：滅暗雲" required></div>
   <div class="adv-field"><label>初通關</label><label class="adv-check"><input type="checkbox" id="adv-fFirst"> 這是初通關</label></div>
@@ -596,7 +595,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v115');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v117');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -704,7 +703,7 @@ function openMerge(){
  let dlg=document.querySelector("#adv-merge-dialog");
  if(!dlg){
   dlg=document.createElement("dialog");dlg.id="adv-merge-dialog";dlg.className="adv-dialog";
-  dlg.innerHTML='<div class="adv-form-body"><h2>合併副本</h2><p class="adv-form-sub">僅合併同分類副本。保留頁面的名稱將成為主要名稱。</p><div class="adv-field"><label for="adv-merge-cat">分類</label><select id="adv-merge-cat"><option>零式</option><option selected>滅本</option><option>極本</option><option>幻本</option></select></div><div class="adv-grid adv-merge-selects"><div class="adv-field"><label for="adv-merge-source">來源副本（合併後改為別名）</label><select id="adv-merge-source"></select></div><div class="adv-field"><label for="adv-merge-target">保留副本</label><select id="adv-merge-target"></select></div></div><div id="adv-merge-preview" class="adv-match-box" aria-live="polite"></div><label class="adv-merge-confirm"><input type="checkbox" id="adv-merge-check"> 我已確認這兩個名稱為同一個副本</label><p id="adv-merge-result" role="status"></p><div class="adv-form-actions"><button type="button" id="adv-merge-cancel">取消</button><button type="button" class="adv-submit" id="adv-merge-confirm" disabled>確認合併</button></div></div>';
+  dlg.innerHTML='<div class="adv-form-body"><h2>合併副本</h2><p class="adv-form-sub">僅合併同分類副本。保留頁面的名稱將成為主要名稱。</p><div class="adv-field"><label for="adv-merge-cat">分類</label><select id="adv-merge-cat"><option>極本</option><option>幻本</option><option>零式</option><option selected>滅本</option></select></div><div class="adv-grid adv-merge-selects"><div class="adv-field"><label for="adv-merge-source">來源副本（合併後改為別名）</label><select id="adv-merge-source"></select></div><div class="adv-field"><label for="adv-merge-target">保留副本</label><select id="adv-merge-target"></select></div></div><div id="adv-merge-preview" class="adv-match-box" aria-live="polite"></div><label class="adv-merge-confirm"><input type="checkbox" id="adv-merge-check"> 我已確認這兩個名稱為同一個副本</label><p id="adv-merge-result" role="status"></p><div class="adv-form-actions"><button type="button" id="adv-merge-cancel">取消</button><button type="button" class="adv-submit" id="adv-merge-confirm" disabled>確認合併</button></div></div>';
   document.body.appendChild(dlg);
   const cat=dlg.querySelector("#adv-merge-cat"),src=dlg.querySelector("#adv-merge-source"),dest=dlg.querySelector("#adv-merge-target"),box=dlg.querySelector("#adv-merge-preview"),check=dlg.querySelector("#adv-merge-check"),confirmBtn=dlg.querySelector("#adv-merge-confirm"),result=dlg.querySelector("#adv-merge-result"),cancel=dlg.querySelector("#adv-merge-cancel");
   let sequence=0,plan=null,saving=false;
@@ -759,7 +758,7 @@ export async function mountAdventure(el,context){
  <p class="adv-lede">放在紀念館的公用手帳，隨手紀錄冒險者的旅程。</p>
  <p class="adv-banner" id="adv-banner" hidden></p>
  <div class="adv-indexbar" id="adv-indexbar">
- ${["全部","零式","滅本","極本","幻本"].map(c=>`<button class="adv-cat-btn" data-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}
+ ${["全部","極本","幻本","零式","滅本"].map(c=>`<button class="adv-cat-btn" data-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}
  <input type="search" id="adv-person" list="adv-personList" placeholder="搜尋人物" aria-label="搜尋人物"><datalist id="adv-personList"></datalist>
  <input type="search" id="adv-search" placeholder="搜尋副本" aria-label="搜尋副本">
  <datalist id="adv-dutyList"></datalist>
@@ -789,27 +788,47 @@ export async function mountAdventure(el,context){
  if(!demoMode&&ctx?.cloud?.adventureAdminAllowed){try{adventureAdmin=await ctx.cloud.adventureAdminAllowed();}catch{}}
  if(root===el&&root.isConnected)$("#adv-open-merge").hidden=!adventureAdmin;
 }
-/* 個人館足跡：只呈現 Steven 自己（displayName 判斷，正式接資料後改 playerId 比對，見交接說明） */
+/* 個人館足跡：正式資料依目前瀏覽的玩家 playerId 比對；示範資料僅在明確標示的示範模式依名稱比對。 */
 export async function mountAdventureTrail(el,context,player){
  ctx=context;
- el.innerHTML=`<section class="adv-trail"><span class="eyebrow">ADVENTURE TRAIL · 冒險足跡</span>
- <h2>${esc(player.displayName)}的足跡</h2>
- <p class="adv-trail-sub">參與過的手帳紀錄，照時間排。點紙片跳到手帳那一頁。</p>
- <div class="adv-timeline" id="adv-timeline"><p class="muted">正在翻手帳…</p></div></section>`;
+ const cats=["全部",...CAT_ORDER];
+ el.innerHTML=`<section class="adv-trail">
+ <div class="adv-trail-head"><h2 class="adv-trail-title">ADVENTURE TRAIL · 冒險足跡</h2><div class="adv-trail-index" role="group" aria-label="足跡分類索引">${cats.map(c=>`<button type="button" class="adv-cat-btn" data-trail-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}</div></div>
+ <div class="adv-timeline-scroll" id="adv-timeline-scroll" tabindex="0" aria-label="冒險足跡列表，可捲動"><div class="adv-timeline" id="adv-timeline"><p class="muted">正在翻手帳…</p></div></div></section>`;
  await loadData();
+ if(!el.isConnected)return;
  const items=[];
  for(const p of pages)for(const r of p.runs){
-  const me=r.participants.find(x=>x.displayName==="非典型小可愛");
+  const me=r.participants.find(x=>player.playerId&&x.playerId===player.playerId)
+    ||(player.displayName?r.participants.find(x=>!x.playerId&&x.displayName===player.displayName):null);
   if(me)items.push({p,r,me});
  }
  items.sort((a,b)=>b.r.date.localeCompare(a.r.date));
- const tl=el.querySelector("#adv-timeline");
+ const tl=el.querySelector("#adv-timeline"),scroll=el.querySelector("#adv-timeline-scroll");
  tl.innerHTML=(demoMode?'<p class="adv-banner">後端尚未連接，示範資料</p>':"")
-  +(items.length?items.map(it=>`<div class="adv-t-item"><button class="adv-t-card" data-goto="${esc(pid(it.p))}">
+  +(items.length?items.map(it=>`<div class="adv-t-item" data-cat="${esc(it.p.category)}"><button class="adv-t-card" data-goto="${esc(pid(it.p))}">
   <span class="adv-t-d">${esc(it.r.date.replaceAll("-","."))} · ${esc(it.p.category)}${it.r.isFirstClear?" · 初通關":""}</span>
   <div class="adv-t-t">${esc(it.p.dutyName)} <span>· ${esc(it.me.job)} · 與 ${it.r.participants.length-1} 位夥伴</span></div>
   ${it.r.notes.length?`<div class="adv-t-n">「${esc(it.r.notes[0].content)}」</div>`:""}
-  </button></div>`).join(""):'<p class="muted">手帳裡還沒有你的紀錄。</p>');
+  </button></div>`).join("")+'<p class="muted adv-trail-empty" hidden>這個分類還沒有足跡。</p>':'<p class="muted">手帳裡還沒有你的紀錄。</p>');
  tl.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{
   location.href="./?view=adventure#page="+encodeURIComponent(b.dataset.goto)});
+ const btns=[...el.querySelectorAll("[data-trail-cat]")],rows=[...tl.querySelectorAll(".adv-t-item")],empty=tl.querySelector(".adv-trail-empty");
+ const fit=()=>{
+  if(!scroll.isConnected)return;
+  const visible=rows.filter(it=>!it.hidden);
+  if(visible.length<=8){scroll.style.height="auto";return}
+  const eighth=visible[7];
+  scroll.style.height=(eighth.offsetTop+eighth.offsetHeight+6)+"px";
+ };
+ const setFilter=cat=>{
+  btns.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.trailCat===cat)));
+  let shown=0;
+  rows.forEach(it=>{it.hidden=!(cat==="全部"||it.dataset.cat===cat);if(!it.hidden)shown++});
+  if(empty)empty.hidden=shown>0;
+  scroll.scrollTop=0;fit();
+ };
+ btns.forEach(b=>b.onclick=()=>setFilter(b.dataset.trailCat));
+ addEventListener("resize",fit);
+ requestAnimationFrame(fit);
 }

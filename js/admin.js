@@ -1,14 +1,14 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v115';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v115';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v115';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v117';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v117';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v117';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v115';
+import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v117';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null,adventureWriters=null;
 let backupSource=null,backupPreview=null,backupSafety=null,backupHistory=null;
 let cloud,db,tab='dashboard',busy=false,selection={},authorized=false,authorizedUid=null,hasAdminSession=false;
-const tabs={dashboard:'總覽',players:'玩家管理',raids:'副本管理',roster:'副本名單',sessions:'出團管理',clears:'通關管理',collections:'收藏內容',portraits:'肖像與銘牌',badges:'徽章管理',importSessions:'批次匯入',thanks:'致謝管理',capsule:'回憶管理',kudos:'讚譽管理',adventureWriters:'冒險手帳權限',backup:'備份與復原'};
+const tabs={dashboard:'總覽',players:'玩家管理',raids:'副本管理',roster:'副本名單',sessions:'出團管理',clears:'通關管理',collections:'收藏內容',portraits:'肖像與銘牌',badges:'徽章管理',importSessions:'批次匯入',thanks:'致謝管理',capsule:'回憶管理',kudos:'讚譽管理',adventureWriters:'冒險手帳管理',backup:'備份與復原'};
 const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const msg=(s,error=false)=>{$('#result').textContent=s;$('#result').classList.toggle('error',error)};
 const btn=(label,cls='')=>`<button type="submit" class="button ${cls}">${esc(label)}</button>`;
@@ -120,7 +120,7 @@ ${p?`<section class="panel">${legacy()?'<p class="admin-warning">舊版備份，
 function adventureWriterPanel(){
  const list=adventureWriters,players=db.players.slice().sort((a,b)=>(a.memberType==='member'?0:1)-(b.memberType==='member'?0:1)||a.displayName.localeCompare(b.displayName,'zh-Hant'));
  const allowed=new Set((list||[]).filter(x=>x.enabled).map(x=>x.playerId));
- return `<h2>冒險手帳權限</h2><p class="muted">設定哪些玩家可寫入冒險手帳。玩家仍須使用自己的冒險者帳號登入；撤銷權限不會刪除既有紀錄。</p>
+ return `<p class="muted">設定哪些玩家可寫入冒險手帳。玩家仍須使用自己的冒險者帳號登入；撤銷權限不會刪除既有紀錄。</p>
  <section class="panel"><h3>玩家寫入權限</h3>${form('adventureWriterLoad','','重新讀取權限')}
  ${list===null?'<p class="muted">尚未讀取權限名單。</p>':players.length?`<div class="admin-table"><table><thead><tr><th>玩家 ID</th><th>身分</th><th>寫入權限</th><th>操作</th></tr></thead><tbody>${players.map(p=>{
   const enabled=allowed.has(p.playerId);
@@ -137,23 +137,127 @@ async function loadAdventureWriters(){
  lock(true);try{await fetchAdventureWriters();if(authorized){render();msg('已讀取冒險手帳權限名單。');}}
  catch(e){if(authorized){adventureWriters=null;render();msg('權限名單讀取失敗：'+e.message,true);}}finally{lock(false);}
 }
-const renderers={dashboard,players,raids,roster,sessions:sessionEditor,clears,collections,portraits,badges,importSessions,thanks,capsule,kudos,adventureWriters:adventureWriterPanel,backup};
+const ADV_ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'];
+const ADV_JOBS=['騎士','戰士','暗黑騎士','絕槍戰士','白魔道士','占星術師','學者','賢者','武僧','龍騎士','忍者','武士','奪魂者','毒蛇劍士','吟遊詩人','機工士','舞者','黑魔道士','召喚士','赤魔道士','繪靈法師'];
+let advPages=null,advTab='runs',advPageId='',advRunId='',advNoteId='',advMergeSource='',advMergeTarget='',advMergePlan=null;
+const advPage=()=>advPages?.find(p=>p.pageId===advPageId);
+const advRun=()=>advPage()?.runs.find(r=>r.runId===advRunId);
+const advSorted=p=>[...(p?.runs||[])].sort((a,b)=>b.date.localeCompare(a.date));
+const advLabel=p=>p.category+' · '+p.dutyName;
+const advOptions=()=>advPages?.map(p=>[p.pageId,advLabel(p)])||[];
+const advCall=(data,requestId=crypto.randomUUID())=>cloud.capsuleCall('urcAdventureWrite',{contract:'ADV-1',requestId,...data},true);
+function resetAdventureAdmin(){advPages=null;advMergePlan=null;advNoteId='';adventureWriters=null;}
+async function fetchAdventurePages(){
+ const result=await cloud.capsuleCall('urcAdventureList',{},true);
+ if(!Array.isArray(result?.pages)||result.pages.some(p=>!Array.isArray(p.runs)||!Array.isArray(p.notes)))throw Error('冒險手帳資料格式錯誤');
+ if(!authorized)return;
+ advPages=result.pages.slice().sort((a,b)=>a.category.localeCompare(b.category,'zh-Hant')||a.dutyName.localeCompare(b.dutyName,'zh-Hant'));
+ if(!advPage())advPageId=advPages[0]?.pageId||'';
+ if(!advRun())advRunId=advSorted(advPage())[0]?.runId||'';
+ if(!advPages.some(p=>p.pageId===advMergeTarget))advMergeTarget=advPages[0]?.pageId||'';
+ if(!advPages.some(p=>p.pageId===advMergeSource&&p.pageId!==advMergeTarget&&p.category===advPages.find(x=>x.pageId===advMergeTarget)?.category))advMergeSource=advPages.find(p=>p.pageId!==advMergeTarget&&p.category===advPages.find(x=>x.pageId===advMergeTarget)?.category)?.pageId||'';
+}
+function advButton(action,label,extra='',cls=''){return '<button type="button" class="button '+cls+'" data-adv-admin="'+action+'" '+extra+'>'+esc(label)+'</button>';}
+function advNote(n,runId=''){
+ const editing=advNoteId===n.noteId;
+ return '<div class="adv-admin-note"><small class="muted">'+esc(n.authorName)+'</small><p class="adv-admin-content">'+esc(n.content)+'</p>'+(editing?form('adventureNoteSave',hidden('noteId',n.noteId)+hidden('revision',n.revision)+area('content','心得內容',n.content),'儲存心得',advButton('cancelNote','取消')):'<div class="actions">'+advButton('editNote','編輯','data-id="'+esc(n.noteId)+'"')+advButton('deleteNote','刪除','data-id="'+esc(n.noteId)+'" data-run="'+esc(runId)+'"','adv-admin-danger')+'</div>')+'</div>';
+}
+function advParticipantRow(x={}){
+ const display=db.players.find(p=>p.playerId===x.playerId)?.displayName||x.displayName||'';
+ const extras=(x.jobs||[]).filter(j=>j!==x.job);
+ return '<div class="adv-admin-participant"><label><input aria-label="玩家 ID" placeholder="玩家 ID" maxlength="80" required value="'+esc(display)+'" data-adv-name>'+(extras.length?'<small class="muted">既有職業：'+esc(extras.join('、'))+'</small>':'')+'</label><select aria-label="職位" data-adv-role>'+options(ADV_ROLES,x.role||'MT')+'</select><select aria-label="職業" data-adv-job>'+options(ADV_JOBS,x.job||'騎士')+'</select>'+advButton('removePlayer','移除')+'</div>';
+}
+function advRunEditor(r){
+ return '<section class="panel adv-admin-detail"><h3>'+esc(r.date)+' 場次紀錄</h3>'+(r.runToken?
+ '<form data-action="adventureRunSave" class="admin-form"><div class="admin-fields">'+hidden('runId',r.runId)+hidden('runToken',r.runToken)+input('date','通關日期',r.date,'date','required')+check('isFirstClear','這是初通關',r.isFirstClear).replace('check wide','check')+'</div><div class="adv-admin-participant participant-head"><span>玩家 ID</span><span>職位</span><span>職業</span><span></span></div><div data-adv-roster>'+[...r.participants].sort((a,b)=>ADV_ROLES.indexOf(a.role)-ADV_ROLES.indexOf(b.role)).map(advParticipantRow).join('')+'</div>'+advButton('addPlayer','新增玩家')+'<div class="actions adv-admin-detail">'+btn('儲存修正','primary')+advButton('cancelRun','取消')+'</div></form>':'<p class="admin-warning">後端尚未支援場次修改，請先更新後端。</p>')+
+ '<p class="muted small">照片：'+r.imageCount+' 張</p><h3 class="adv-admin-detail">該場心得</h3>'+(r.notes.map(n=>advNote(n,r.runId)).join('')||'<p class="muted">尚無心得。</p>')+'</section>';
+}
+function advRunsPanel(){
+ if(advPages===null)return '<p class="muted">尚未讀取冒險手帳。</p>'+advButton('reload','重新讀取紀錄');
+ const p=advPage(),r=advRun();
+ if(!p)return '<p class="admin-empty">目前沒有副本紀錄。</p>'+advButton('reload','重新讀取紀錄');
+ return picker('advPage','選擇副本',advOptions(),p.pageId)+'<div class="actions"><span class="muted">通關章數 <strong class="adv-admin-stat">'+p.clearCount+'</strong></span><span class="muted">初通關 <strong class="adv-admin-stat">'+esc(p.firstClearDate||'未標記')+'</strong></span><span class="muted">參與玩家 <strong class="adv-admin-stat">'+new Set(p.runs.flatMap(r=>r.participants.map(x=>x.playerId))).size+'</strong></span></div>'+
+ '<div class="admin-table"><table><thead><tr><th>日期</th><th>初通關</th><th>參與玩家</th><th>心得</th><th>照片</th><th>操作</th></tr></thead><tbody>'+advSorted(p).map(x=>'<tr '+(r?.runId===x.runId?'class="adv-admin-selected"':'')+'><td>'+esc(x.date)+'</td><td>'+(x.isFirstClear?'初通關':'—')+'</td><td>'+x.participants.length+' 人</td><td>'+x.notes.length+' 則</td><td>'+x.imageCount+' 張</td><td><div class="actions">'+advButton('selectRun','查看／編輯','data-id="'+esc(x.runId)+'"')+advButton('deleteRun','刪除','data-id="'+esc(x.runId)+'" '+(x.runToken?'':'disabled'),'adv-admin-danger')+'</div></td></tr>').join('')+'</tbody></table></div>'+
+ (!p.runs.length?'<p class="admin-empty">尚無通關紀錄。</p>':'')+(r?advRunEditor(r):'')+'<section class="panel adv-admin-detail"><h3>副本共用心得</h3>'+(p.notes.map(n=>advNote(n)).join('')||'<p class="muted">尚無心得。</p>')+'</section>';
+}
+function advMergePanel(){
+ if(advPages===null)return '<p class="muted">尚未讀取冒險手帳。</p>'+advButton('reload','重新讀取紀錄');
+ const target=advPages.find(p=>p.pageId===advMergeTarget),sources=advPages.filter(p=>p.pageId!==advMergeTarget&&p.category===target?.category),plan=advMergePlan;
+ return '<div class="admin-fields">'+select('advMergeTarget','保留副本',advOptions(),advMergeTarget,'data-adv-merge-target')+select('advMergeSource','合併來源',[['','請選擇來源'],...sources.map(p=>[p.pageId,advLabel(p)])],advMergeSource,'data-adv-merge-source')+'</div>'+advButton('previewMerge','預覽合併',target&&sources.some(p=>p.pageId===advMergeSource)?'':'disabled')+
+ (plan?'<div class="admin-warning"><p>'+esc(plan.sourceName)+' → '+esc(plan.targetName)+'</p><p>合併後通關章數：'+plan.clearCount+'；心得：'+plan.notes+' 則；照片：'+plan.images+' 張。</p><p>同日合併：'+esc(plan.sameDates.join('、')||'無')+'</p>'+(plan.overflow.length?'<p>照片超過五張：'+esc(plan.overflow.join('、'))+'，無法合併。</p>':'<label><input type="checkbox" id="adv-admin-merge-confirm"> 我已確認這兩個名稱為同一副本</label><div class="actions">'+advButton('commitMerge','確認合併','','primary')+'</div>')+'</div>':'');
+}
+function adventureAdminPanel(){return '<h2>冒險手帳管理</h2><div class="adv-admin-tabs">'+[['runs','紀錄管理'],['writers','寫入權限'],['merge','副本合併']].map(([v,l])=>advButton('subtab',l,'data-view="'+v+'" aria-pressed="'+(advTab===v)+'"')).join('')+'</div>'+(advTab==='writers'?adventureWriterPanel():advTab==='merge'?advMergePanel():advRunsPanel());}
+async function fetchAdventureAdmin(){if(advTab==='writers')await fetchAdventureWriters();else await fetchAdventurePages();}
+async function loadAdventureAdmin(){
+ if(busy||!authorized)return;lock(true);
+ try{await fetchAdventureAdmin();if(authorized){render();msg('已讀取冒險手帳資料。');}}
+ catch(e){if(authorized){resetAdventureAdmin();render();msg('冒險手帳讀取失敗：'+e.message,true);}}
+ finally{lock(false);}
+}
+function confirmAdventureDelete(title,impact){
+ return new Promise(resolve=>{
+  const dlg=document.createElement('dialog');dlg.className='adv-admin-confirm';dlg.innerHTML='<h2></h2><p data-delete-name></p><p class="admin-warning"></p><div class="actions"><button class="button" type="button" data-cancel>取消</button><button class="button adv-admin-danger" type="button" data-next>繼續刪除</button></div>';
+  document.body.append(dlg);const head=dlg.querySelector('h2'),warning=dlg.querySelector('.admin-warning'),yes=dlg.querySelector('[data-next]'),no=dlg.querySelector('[data-cancel]');
+  head.textContent='確認刪除（1／2）';dlg.querySelector('[data-delete-name]').textContent='確定要刪除「'+title+'」？';warning.textContent=impact;
+  let stage=1,finished=false;const finish=value=>{if(finished)return;finished=true;dlg.close();dlg.remove();if(!value&&authorized)msg('已取消，資料未變更。');resolve(value);};
+  no.onclick=()=>finish(false);dlg.addEventListener('cancel',e=>{e.preventDefault();finish(false);});dlg.addEventListener('close',()=>finish(false));
+  yes.onclick=()=>{if(stage===1){stage=2;head.textContent='最後確認（2／2）';warning.textContent='此操作無法復原。確認後立即永久刪除。';yes.textContent='永久刪除';no.focus();}else finish(true);};
+  dlg.showModal();no.focus();
+ });
+}
+const advFindNote=id=>[...(advPage()?.notes||[]),...(advPage()?.runs.flatMap(r=>r.notes)||[])].find(n=>n.noteId===id);
+async function advMutation(data,requestId,success){
+ lock(true);let committed=false;
+ try{
+  const out=await advCall(data,requestId);committed=true;
+  if(!authorized)return;
+  advNoteId='';advMergePlan=null;advPageId=out.pageId||advPageId;if(data.action==='adminEditRun')advRunId=out.runId;
+  if(data.action==='adminDeleteRun'&&advRunId===out.runId)advRunId='';
+  await fetchAdventurePages();if(authorized){render();msg(success);}
+ }catch(e){if(authorized){
+  if(committed){advPages=null;render();msg('操作已儲存，但重新讀取失敗：'+e.message,true);}
+  else{msg('操作未確認：'+e.message+'；必要時重新讀取紀錄。',true);}
+ }}
+ finally{lock(false);}
+}
+$('#module').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-adv-admin]');if(!b||busy||!authorized||tab!=='adventureWriters')return;
+ const a=b.dataset.advAdmin,id=b.dataset.id,p=advPage(),r=advRun();
+ if(a==='subtab'){advTab=b.dataset.view;advNoteId='';advMergePlan=null;render();await loadAdventureAdmin();return;}
+ if(a==='reload'){await loadAdventureAdmin();return;}
+ if(a==='selectRun'){advRunId=id;advNoteId='';render();return;}
+ if(a==='cancelRun'||a==='cancelNote'){advNoteId='';render();return;}
+ if(a==='editNote'){advNoteId=id;render();return;}
+ if(a==='addPlayer'){const el=$('[data-adv-roster]');if(el.children.length>=Math.max(8,r.participants.length)){msg('每場最多八位玩家；已合併場次可保留原有人數。',true);return;}el.insertAdjacentHTML('beforeend',advParticipantRow());return;}
+ if(a==='removePlayer'){const el=$('[data-adv-roster]');if(el.children.length<=1){msg('至少保留一位玩家。',true);return;}b.closest('.adv-admin-participant').remove();return;}
+ if(a==='deleteRun'){const target=p?.runs.find(x=>x.runId===id);if(!target?.runToken)return;if(!await confirmAdventureDelete(advLabel(p)+'／'+target.date,'將同時刪除 '+target.notes.length+' 則場次心得、'+target.imageCount+' 張照片，並重新計算章數與職業紀錄。'))return;if(!authorized||busy)return;await advMutation({action:'adminDeleteRun',runId:target.runId,runToken:target.runToken},requestFor(b,[target.runId,target.runToken]),'場次已刪除，相關統計已更新。');return;}
+ if(a==='deleteNote'){const n=advFindNote(id);if(!n)return;if(!await confirmAdventureDelete(n.authorName+' 的心得','只刪除這一則心得，不影響通關場次。'))return;if(!authorized||busy)return;await advMutation({action:'adminDelete',noteId:n.noteId,revision:n.revision},requestFor(b,[n.noteId,n.revision]),'心得已刪除。');return;}
+ if(a==='previewMerge'){lock(true);try{advMergePlan=await advCall({action:'adminMergePreview',sourcePageId:advMergeSource,targetPageId:advMergeTarget});if(authorized){render();msg('合併預覽完成，尚未修改資料。');}}catch(e){advMergePlan=null;render();msg('合併預覽失敗：'+e.message,true);}finally{lock(false);}return;}
+ if(a==='commitMerge'){const plan=advMergePlan;if(!plan||plan.overflow.length||!$('#adv-admin-merge-confirm')?.checked){msg('請先確認合併預覽。',true);return;}await advMutation({action:'adminMergePages',sourcePageId:plan.sourcePageId,targetPageId:plan.targetPageId,previewToken:plan.previewToken},requestFor(b,plan),'副本合併完成。');}
+});
+$('#module').addEventListener('change',e=>{
+ if(busy||!authorized||tab!=='adventureWriters')return;
+ if(e.target.hasAttribute('data-adv-merge-target')){advMergeTarget=e.target.value;advMergeSource='';advMergePlan=null;render();}
+ if(e.target.hasAttribute('data-adv-merge-source')){advMergeSource=e.target.value;advMergePlan=null;render();}
+});
+
+const renderers={dashboard,players,raids,roster,sessions:sessionEditor,clears,collections,portraits,badges,importSessions,thanks,capsule,kudos,adventureWriters:adventureAdminPanel,backup};
 function render(){if(!authorized||!db)return;$('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" class="button" data-tab="${k}" aria-pressed="${tab===k}">${v}</button>`).join('');$('#module').innerHTML=renderers[tab]();document.querySelectorAll('[data-participant-row]').forEach(filterPair);$('#workspace').hidden=false;hydratePortraits($('#module'),d=>cloud.capsuleCall('urcPortrait',d,true));}
 function lock(v){busy=v;$('#login').disabled=v||authorized;$('#logout').disabled=v||!hasAdminSession;$('#reload').disabled=v||!authorized;$('#workspace').inert=v;}
-async function reload(){capsuleAdmin=null;kudosAdmin=null;adventureWriters=null;db=await cloud.loadAdminArchive();importPreview=null;if(tab==='adventureWriters'){try{await fetchAdventureWriters();}catch(e){render();throw e;}}render();}
-function clearAdmin(){deferred.clear();document.querySelector('dialog[data-issuer]')?.close();lastExport=undefined;exportRequest++;backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;adventureWriters=null;importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
+async function reload(){capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();db=await cloud.loadAdminArchive();importPreview=null;if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();throw e;}}render();}
+function clearAdmin(){deferred.clear();document.querySelector('dialog[data-issuer]')?.close();document.querySelector('dialog.adv-admin-confirm')?.close();lastExport=undefined;exportRequest++;backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
 async function enterAdmin(user){
  hasAdminSession=true;
  if(!await cloud.adminAllowed()){await cloud.adminLogout();hasAdminSession=false;throw Error('此 Google 帳號未取得管理授權');}
  const data=await cloud.loadAdminArchive();
  if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');
- db=data;authorized=true;authorizedUid=user.uid;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;if(tab==='adventureWriters'){try{await fetchAdventureWriters();}catch(e){render();msg('權限名單讀取失敗：'+e.message,true);return;}}render();msg('管理權限驗證成功，已讀取正式資料。');
+ db=data;authorized=true;authorizedUid=user.uid;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();msg('冒險手帳讀取失敗：'+e.message,true);return;}}render();msg('管理權限驗證成功，已讀取正式資料。');
 }
 $('#login').onclick=async()=>{if(busy)return;lock(true);try{await enterAdmin(await cloud.adminLogin());}catch(e){clearAdmin();msg(e.message,true);}finally{lock(false)}};
 $('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();hasAdminSession=false;clearAdmin();msg('已退出管理後台。');}catch(e){msg('登出失敗：'+e.message,true);}finally{lock(false)}};
 $('#reload').onclick=async()=>{if(busy||!authorized)return;lock(true);try{await reload();msg('已重新讀取正式資料。')}catch(e){msg(e.message,true)}finally{lock(false)}};
-$('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup')refreshExport();if(tab==='adventureWriters')loadAdventureWriters();}});
-$('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
+$('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup')refreshExport();if(tab==='adventureWriters')loadAdventureAdmin();}});
+$('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;if(k==='advPage'){advPageId=e.target.value;advRunId=advSorted(advPage())[0]?.runId||'';advNoteId='';render();return;}selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
 
 async function runPartyOcr(file,formEl){
   const status=formEl.querySelector('[data-party-ocr-status]'),button=formEl.querySelector('[data-party-ocr]');
@@ -161,7 +265,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v115');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v117');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -383,6 +487,20 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
    committed=true;await reload();msg('徽章操作成功。');
   }catch(err){msg((committed?'已儲存，重新讀取失敗：':'徽章操作未完成：')+err.message,true);}finally{lock(false);}return;
  }
+ if(a==='adventureRunSave'){
+  const r=advRun();if(!r||r.runId!==f.runId||r.runToken!==f.runToken){msg('請重新讀取場次。',true);return;}
+  const participants=[...e.target.querySelectorAll('.adv-admin-participant')].filter(row=>row.querySelector('[data-adv-name]')).map(row=>({displayName:row.querySelector('[data-adv-name]').value.trim(),role:row.querySelector('[data-adv-role]').value,job:row.querySelector('[data-adv-job]').value}));
+  if(advPage().runs.some(x=>x.runId!==r.runId&&x.date===f.date)){msg('這個日期已存在通關紀錄，請選擇其他日期。',true);return;}
+  if(!participants.length||participants.some(x=>!x.displayName)){msg('請填寫玩家 ID。',true);return;}
+  const payload={action:'adminEditRun',runId:f.runId,runToken:f.runToken,date:f.date,isFirstClear:f.isFirstClear===true,participants};
+  await advMutation(payload,requestFor(e.target,payload),'場次修正已儲存，相關統計已更新。');return;
+ }
+ if(a==='adventureNoteSave'){
+  const n=advFindNote(f.noteId);if(!n||n.revision!==Number(f.revision)){msg('請重新讀取心得。',true);return;}
+  if(!f.content.trim()||f.content.length>5000){msg('心得不可空白或超過 5000 字。',true);return;}
+  const payload={action:'adminEdit',noteId:n.noteId,revision:n.revision,content:f.content.trim()};
+  await advMutation(payload,requestFor(e.target,payload),'心得已更新，保留原作者。');return;
+ }
  if(a==='adventureWriterLoad'){await loadAdventureWriters();return;}
  if(a==='adventureWriterSet'){
   const p=db.players.find(x=>x.playerId===f.targetPlayerId),enabled=f.enabled==='true';
@@ -413,7 +531,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v115');
+ cloud=await import('./firebase-cloud.js?v=v117');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

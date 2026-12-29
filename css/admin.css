@@ -49,3 +49,22 @@
 .party-ocr-controls .button{box-sizing:border-box;height:44px;min-height:44px;display:flex;align-items:center}
 .participant label{margin:0}
 .participant>button{box-sizing:border-box;height:44px;min-height:44px;margin:0}
+
+/* Adventure journal management: same dark administrative design. */
+.adv-admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.adv-admin-tabs [aria-pressed=true]{background:#bca36d;color:#141b20}
+.adv-admin-detail{margin-top:18px}
+.adv-admin-stat{color:var(--gold)}
+.adv-admin-selected td{background:#c6a66b12}
+.adv-admin-note{border-top:1px solid var(--line);padding:12px 0}
+.adv-admin-content{white-space:pre-wrap;overflow-wrap:anywhere}
+.adv-admin-danger.button{border-color:#b66b6b;color:#ffb4ac}
+.adv-admin-danger.button:hover{background:#633638}
+.adv-admin-participant{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;margin:6px 0;align-items:start}
+.adv-admin-participant label{min-width:0;margin:0}
+.adv-admin-participant small{display:block;margin-top:3px}
+.adv-admin-participant input,.adv-admin-participant select{width:100%;min-width:0;height:44px;box-sizing:border-box;border:1px solid #7b8a935e;border-radius:5px;background:#111b23;color:var(--ink);padding:9px}
+.adv-admin-participant .button{min-height:44px}
+.adv-admin-confirm .actions{justify-content:flex-end;margin-top:18px}
+.adv-admin-confirm .adv-admin-danger{background:#4a282b}
+@media(max-width:600px){.adv-admin-tabs .button{flex:1}.adv-admin-participant{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.2fr) auto;gap:4px}.adv-admin-participant input,.adv-admin-participant select,.adv-admin-participant .button{padding:4px}}

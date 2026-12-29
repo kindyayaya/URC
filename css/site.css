@@ -425,15 +425,15 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-sec-title small{color:#9a6b3f;font-weight:400;margin-left:8px}
 .adv-scrollbox{overflow-y:auto;padding-right:8px;cursor:grab;user-select:none;-webkit-user-select:none;scrollbar-width:thin;scrollbar-color:#c9a86a transparent}
 .adv-scrollbox:active{cursor:grabbing}
-.adv-peopleBox{height:210px}
-.adv-runsBox{height:190px;border-top:1px dashed #e0cda3}
+.adv-peopleBox{height:210px;margin-top:14px}
+.adv-runsBox{height:190px;margin-top:14px;border-top:1px dashed #e0cda3}
 .adv-people{display:grid;grid-template-columns:1fr;gap:8px;font-size:14px}
 .adv-person{border:1px solid #e0cda3;border-radius:8px;padding:10px 12px;background:#fff8}
 .adv-person b{font-size:15px}.adv-cnt{color:#9a6b3f;font-size:12px;margin-left:6px}
 .adv-other{color:#9a6b3f;font-size:12px;border:1px solid #c9a86a;border-radius:10px;padding:0 7px;margin-left:6px}
 .adv-jobs{margin-top:7px;display:flex;gap:6px;flex-wrap:wrap}
 .adv-job{color:#fff;padding:2px 12px;border-radius:20px;font-size:13px;min-height:0;min-width:0;border:0}
-.adv-job.tank{background:#3f7a6b}.adv-job.heal{background:#7a5fa8}.adv-job.dps{background:#b3543f}
+.adv-job.tank{background:#355f96}.adv-job.heal{background:#39754a}.adv-job.dps{background:#a84449}
 .adv-run{padding:11px 2px;border-bottom:1px dashed #e0cda3;font-size:14.5px;line-height:1.8}
 .adv-date{font-weight:700;margin-right:10px}
 .adv-first{color:#7a5fa8;font-weight:700;margin-left:8px}
@@ -446,10 +446,26 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-flipbar button{border:1px solid #8f8055;background:linear-gradient(#382226,#2b1a1c);color:var(--ink);border-radius:6px;padding:8px 18px;min-height:42px}
 .adv-flipbar button:disabled{opacity:.4;cursor:not-allowed}
 .adv-empty{padding:60px 20px;text-align:center;color:#7a5a3f;font-size:16px}
-.adv-trail{margin-top:36px;border:1px solid #e0a45833;background:linear-gradient(150deg,#382226,#2b1a1c);border-radius:10px;padding:24px 26px;color:#f2e9dc}
-.adv-trail h2{font-family:Georgia,"Noto Serif TC",serif;font-size:1.3rem}
-.adv-trail-sub{color:#c4aca4;font-size:13.5px;margin-top:4px}
-.adv-timeline{position:relative;margin:20px 0 4px;padding-left:26px}
+.adv-trail{margin-top:36px;border:0;border-top:1px solid #2e4a3a;background:transparent;border-radius:0;padding:24px 4px 4px;color:#f2e9dc}
+.adv-trail-head{display:flex;align-items:stretch;justify-content:flex-start;gap:20px;flex-wrap:wrap}
+.adv-trail-head h2.adv-trail-title{display:flex;align-items:center;height:44px;line-height:1.3;white-space:nowrap;font-family:Georgia,"Noto Serif TC",serif;font-size:1.3rem;font-weight:650;letter-spacing:0;color:#f2e9dc;margin:0}
+.adv-trail-index{display:flex;align-items:stretch;gap:8px;flex-wrap:nowrap}
+.adv-trail-index .adv-cat-btn{height:44px;padding:0 16px;font-family:Georgia,"Noto Serif TC","Microsoft JhengHei",serif;font-size:15px;line-height:1;font-weight:600;letter-spacing:.04em;background:transparent;border:1px solid #8f8055;color:var(--ink);border-radius:6px;white-space:nowrap}
+.adv-trail-index .adv-cat-btn:hover{border-color:#f0dca1}
+.adv-trail-index .adv-cat-btn[aria-pressed="true"]{background:transparent;color:#e0c98f;border-color:#e0c98f;box-shadow:inset 0 0 0 1px #e0c98f}
+.adv-timeline-scroll{margin-top:20px;overflow-y:auto;overflow-x:hidden;padding-right:12px;scrollbar-gutter:stable}
+@supports not selector(::-webkit-scrollbar){.adv-timeline-scroll{scrollbar-width:thin;scrollbar-color:#a5894e transparent}}
+.adv-timeline-scroll::-webkit-scrollbar{width:10px}
+.adv-timeline-scroll::-webkit-scrollbar-track{background:#11231a;border-radius:5px}
+.adv-timeline-scroll::-webkit-scrollbar-thumb{background:linear-gradient(#c8ae76,#a5894e);border-radius:5px;border:2px solid #0c1d16}
+.adv-timeline-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(#e0c98f,#bfa05f)}
+.adv-timeline{position:relative;margin:0 0 4px;padding-left:26px}
+@media(max-width:760px){
+ .adv-trail-head{flex-direction:column;align-items:stretch;gap:10px}
+ .adv-trail-index{flex-wrap:nowrap}
+ .adv-trail-index .adv-cat-btn{flex:1 1 0;padding:0 6px}
+ .adv-timeline-scroll{padding-right:8px}
+}
 .adv-timeline:before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:linear-gradient(#e0a458,#e0a45833)}
 .adv-t-item{position:relative;margin-bottom:14px}
 .adv-t-item:before{content:"";position:absolute;left:-25px;top:16px;width:12px;height:12px;border-radius:50%;background:#e0a458;box-shadow:0 0 0 3px #e0a45833}
