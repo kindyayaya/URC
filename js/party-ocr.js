@@ -360,7 +360,7 @@ function assignRoles(members) {
   for (const m of members) if (!m.role) m.role = take('MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4');
 }
 
-export function matchMembers(members, known = [], previous = []) {
+export function matchMembers(members, known = [], previous = [], {requireNameEvidence=false} = {}) {
 // Match OCR names against known players / previous participants.
 const candidates = new Map();
 for (const item of known) {
@@ -378,12 +378,13 @@ const scored = [];
 members.forEach((member, memberIndex) => {
   for (const candidate of candidates.values()) {
     const sim = nameSimilarity(member.rawName, candidate.name);
+    if (requireNameEvidence && sim < 0.55) continue;
     let score = sim * 2;
     if (candidate.previousJob && candidate.previousJob === member.job) score += 1.2;
     if (score >= 1.1) scored.push({ memberIndex, candidate, sim, score });
   }
 });
-scored.sort((a, b) => b.score - a.score);
+scored.sort((a, b) => (requireNameEvidence ? Number(b.sim === 1) - Number(a.sim === 1) : 0) || b.score - a.score);
 const usedMembers = new Set(), usedCandidates = new Set();
 for (const entry of scored) {
   if (usedMembers.has(entry.memberIndex) || usedCandidates.has(entry.candidate.name)) continue;
@@ -411,7 +412,7 @@ for (const member of members) {
   return members;
 }
 
-export async function recognizePartyScreenshot(file, { known = [], previous = [], onStatus } = {}) {
+export async function recognizePartyScreenshot(file, { known = [], previous = [], requireNameEvidence = false, onStatus } = {}) {
   const bitmap = await createImageBitmap(file);
   const maxWidth = 2560;
   const shrink = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
@@ -456,7 +457,7 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
     member.ocrConfidence = strip.confidence;
     member.name = member.rawName;
   }
-  matchMembers(members, known, previous);
+  matchMembers(members, known, previous, {requireNameEvidence});
   members.sort((a, b) => ['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(a.role) - ['MT','ST','H1','H2','D1','D2','D3','D4'].indexOf(b.role));
   return { members, layout: { pitch: layout.pitch, barX: layout.barX } };
 }

@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v111';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v111';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v111';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v112';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v112';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v112';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v111';
+import {evidence,firstParty,firstPartyCandidate,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v112';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null;
@@ -129,7 +129,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v111');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v112');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -366,7 +366,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v111');
+ cloud=await import('./firebase-cloud.js?v=v112');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

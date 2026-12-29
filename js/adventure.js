@@ -1,7 +1,9 @@
-// URC 冒險手帳（V1.1.1 前端）
+// URC 冒險手帳（V1.1.2 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
+import {JOB_NAMES,jobName} from './job-names.js?v=v112';
+const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
 const ROLE_JOBS={MT:["騎士","戰士","暗黑騎士","絕槍戰士"],ST:["騎士","戰士","暗黑騎士","絕槍戰士"],H1:["白魔道士","占星術師"],H2:["學者","賢者"],D1:["武僧","龍騎士","忍者","武士","奪魂者","毒蛇劍士"],D2:["武僧","龍騎士","忍者","武士","奪魂者","毒蛇劍士"],D3:["吟遊詩人","機工士","舞者"],D4:["黑魔道士","召喚士","赤魔道士","繪靈法師"]};
@@ -179,7 +181,16 @@ function goSpread(start){
  const list=filtered();if(!list.length)return;
  const lastStart=mqMobile.matches?list.length-1:list.length-1-((list.length-1)%2);
  const s=Math.max(0,Math.min(start,lastStart));
+ const prev=spreadStart(list);
+ if(s===prev)return;
  curId=pid(list[s]);renderPage();
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const forward=s>prev;
+ const page=$(mqMobile.matches||forward?".adv-page.left":".adv-page.right");
+ if(page?.animate)page.animate([
+  {transformOrigin:forward?"right center":"left center",transform:`perspective(1200px) rotateY(${forward?-38:38}deg)`,filter:"brightness(.93)"},
+  {transformOrigin:forward?"right center":"left center",transform:"perspective(1200px) rotateY(0deg)",filter:"brightness(1)"}
+ ],{duration:300,easing:"ease-out"});
 }
 function flip(dir){const list=filtered();if(!list.length)return;goSpread(spreadStart(list)+dir*(mqMobile.matches?1:2))}
 function resetToFirst(){const list=filtered();if(list.length)curId=pid(list[0]);renderPage()}
@@ -258,18 +269,29 @@ function jobOptions(role,sel){
  const opt=j=>`<option ${j===sel?"selected":""}>${j}</option>`;
  return `<option value="">職業</option><optgroup label="${role} 常用職業">${pref.map(opt).join("")}</optgroup><optgroup label="其他職業">${others.map(opt).join("")}</optgroup>`;
 }
+function adventureOcrRows(members){
+ return members.map(m=>({displayName:m.name,job:jobName(m.job),role:m.role,
+  uncertain:Array.isArray(m.uncertain)?m.uncertain:[]}));
+}
+function adventureOcrPrevious(participants){
+ return participants.map(x=>({name:x.displayName,playerId:x.playerId||"",job:JOB_CODES[x.job]||x.job||"",role:x.role||""}));
+}
 function buildParty(dlg,prefill){
- dlg.querySelector("#adv-party").innerHTML=ROLES.map((role,i)=>{
-  const pre=(prefill&&prefill[i])||{};
-  return `<div class="adv-prow">
+ const assigned=new Set((prefill||[]).map(p=>p.role).filter(r=>ROLES.includes(r)));
+ const free=ROLES.filter(r=>!assigned.has(r));
+ dlg.querySelector("#adv-party").innerHTML=ROLES.map((defaultRole,i)=>{
+  const pre=prefill?.[i]||{};
+  const role=ROLES.includes(pre.role)?pre.role:(free.shift()||defaultRole);
+  const job=jobName(pre.job);
+  const uncertain=(pre.uncertain||[]).length>0;
+  return `<div class="adv-prow${uncertain?" adv-prow-uncertain":""}">
+  <input class="adv-p-name" list="adv-playerList" aria-label="玩家 ID" placeholder="玩家 ID" value="${esc(pre.displayName||pre.name||"")}">
   <select class="adv-p-role" aria-label="職位">${ROLES.map(r=>`<option ${r===role?"selected":""}>${r}</option>`).join("")}</select>
-  <input class="adv-p-name" list="adv-playerList" placeholder="玩家 ID" value="${esc(pre.displayName||pre.name||"")}">
-  <select class="adv-p-job" aria-label="職業">${jobOptions(pre.role||role,pre.job||"")}</select></div>`}).join("");
+  <select class="adv-p-job" aria-label="職業">${jobOptions(role,job)}</select>
+  ${uncertain?`<span class="adv-ocr-warning">${esc(pre.uncertain.join("；"))}</span>`:""}</div>`}).join("");
  dlg.querySelectorAll(".adv-prow").forEach(row=>{
   const roleSel=row.querySelector(".adv-p-role");
-  if(prefill?.[ROLES.indexOf(roleSel.value)]?.role)roleSel.value=prefill[ROLES.indexOf(roleSel.value)].role;
   roleSel.onchange=e=>{const j=row.querySelector(".adv-p-job");j.innerHTML=jobOptions(e.target.value,j.value)}});
- if(prefill)dlg.querySelectorAll(".adv-prow").forEach((row,i)=>{if(prefill[i]?.role)row.querySelector(".adv-p-role").value=prefill[i].role});
 }
 async function compressPhoto(file){ // 比照膠囊 compressPhoto
  if(file.size>20*1024*1024)throw Error('原始照片每張最多20MB');
@@ -284,6 +306,7 @@ async function compressPhoto(file){ // 比照膠囊 compressPhoto
   return await new Promise((resolve,reject)=>{const rd=new FileReader();rd.onload=()=>resolve(String(rd.result).split(',')[1]);rd.onerror=reject;rd.readAsDataURL(b)});
  }finally{img.close()}
 }
+let resetWriteOcr=()=>{};
 function openWrite(){
  let dlg=document.querySelector("#adv-write-dialog");
  if(!dlg){
@@ -299,7 +322,11 @@ function openWrite(){
   </div>
   <div class="adv-ocr-zone">貼上隊伍列表截圖，自動辨識在場的人與職業（辨識只在本機，截圖不上傳）
   <br><label class="adv-ocr-btn">選擇截圖辨識<input type="file" id="adv-ocr-file" accept="image/*" hidden></label>
-  <div id="adv-ocr-msg" class="adv-ocr-msg"></div></div>
+  <div id="adv-ocr-msg" class="adv-ocr-msg" role="status"></div>
+  <div id="adv-ocr-preview" hidden>
+  <button type="button" id="adv-ocr-zoom" class="adv-ocr-zoom" aria-pressed="false">放大原圖</button>
+  <div id="adv-ocr-preview-scroll"><img id="adv-ocr-preview-img" alt="隊伍列表辨識原圖"></div>
+  </div></div>
   <div class="adv-party" id="adv-party"></div>
   <datalist id="adv-playerList"></datalist>
   <div class="adv-field" style="margin-top:16px"><label>一句話（選填）</label><textarea id="adv-fNote" rows="2" placeholder="今天發生了什麼事？"></textarea></div>
@@ -315,24 +342,48 @@ function openWrite(){
    const n=e.target.files.length;
    dlg.querySelector("#adv-img-msg").textContent=n?`已選 ${Math.min(n,5)} 張，送出時壓縮上傳`:"";
    if(n>5)toast("最多 5 張，超過的會忽略")};
+  const preview=dlg.querySelector("#adv-ocr-preview"),previewImg=dlg.querySelector("#adv-ocr-preview-img"),
+   previewScroll=dlg.querySelector("#adv-ocr-preview-scroll"),zoomBtn=dlg.querySelector("#adv-ocr-zoom"),
+   ocrFile=dlg.querySelector("#adv-ocr-file"),ocrMsg=dlg.querySelector("#adv-ocr-msg");
+  let previewUrl="",ocrSeq=0;
+  const setZoom=zoom=>{
+   previewScroll.classList.toggle("adv-ocr-enlarged",zoom);
+   zoomBtn.setAttribute("aria-pressed",String(zoom));zoomBtn.textContent=zoom?"縮回預覽":"放大原圖";
+   previewScroll.scrollTop=0;previewScroll.scrollLeft=0;
+  };
+  const clearPreview=()=>{
+   ++ocrSeq;
+   previewImg.removeAttribute("src");
+   if(previewUrl)URL.revokeObjectURL(previewUrl);
+   previewUrl="";preview.hidden=true;setZoom(false);ocrFile.value="";ocrMsg.textContent="";
+  };
+  resetWriteOcr=clearPreview;
+  zoomBtn.onclick=()=>setZoom(zoomBtn.getAttribute("aria-pressed")!=="true");
+  dlg.addEventListener("close",()=>{if(!dlg.open)clearPreview()});
   const runOcr=async file=>{
    if(!file)return;
-   const msg=dlg.querySelector("#adv-ocr-msg");msg.textContent="辨識中…";
+   clearPreview();
+   const seq=ocrSeq;
+   const current=()=>dlg.open&&seq===ocrSeq;
+   previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
+   ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v111');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v112');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
     for(const pg of pages)for(const r of pg.runs)for(const x of r.participants)
      if(!known.some(k=>k.name===x.displayName))known.push({name:x.displayName,playerId:x.playerId||""});
     const last=[...pages.flatMap(p=>p.runs)].sort((a,b)=>b.date.localeCompare(a.date))[0];
-    const previous=(last?.participants||[]).map(x=>({name:x.displayName,playerId:x.playerId||"",job:x.job||"",role:x.role||""}));
-    const {members}=await recognizePartyScreenshot(file,{known,previous,onStatus:t=>msg.textContent=t});
-    buildParty(dlg,members.map(m=>({displayName:m.name,job:m.job,role:m.role})));
-    msg.textContent=`已帶入 ${members.length} 列，請人工確認後再送出。辨識只在本機，截圖不上傳。`;
-   }catch(e){msg.textContent="辨識失敗："+e.message+"（可手動填寫）"}
+    const previous=adventureOcrPrevious(last?.participants||[]);
+    const {members}=await recognizePartyScreenshot(file,{known,previous,requireNameEvidence:true,onStatus:t=>{if(current())ocrMsg.textContent=t}});
+    if(!current())return;
+    buildParty(dlg,adventureOcrRows(members));
+    const uncertain=members.filter(m=>m.uncertain?.length).length;
+    ocrMsg.textContent=`已帶入 ${members.length} 列${uncertain?`，其中 ${uncertain} 列需特別確認`:""}。職位為依職業與既有紀錄推定，請對照原圖確認後再送出。`;
+   }catch(e){if(current())ocrMsg.textContent="辨識失敗："+e.message+"（可對照原圖手動填寫）"}
   };
-  dlg.querySelector("#adv-ocr-file").onchange=e=>runOcr(e.target.files[0]);
+  ocrFile.onchange=e=>runOcr(e.target.files[0]);
   dlg.addEventListener("paste",e=>{
    const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith("image/"));
    if(f){e.preventDefault();runOcr(f)}});
@@ -341,11 +392,13 @@ function openWrite(){
    const category=dlg.querySelector("#adv-fCat").value,date=dlg.querySelector("#adv-fDate").value,
     duty=dlg.querySelector("#adv-fDuty").value.trim(),note=dlg.querySelector("#adv-fNote").value.trim(),
     first=dlg.querySelector("#adv-fFirst").checked,result=dlg.querySelector("#adv-write-result");
-   const parts=[...dlg.querySelectorAll(".adv-prow")].map(row=>({
+   const rows=[...dlg.querySelectorAll(".adv-prow")].map(row=>({
     role:row.querySelector(".adv-p-role").value,
     displayName:row.querySelector(".adv-p-name").value.trim(),
     job:row.querySelector(".adv-p-job").value
-   })).filter(x=>x.displayName&&x.job);
+   }));
+   if(rows.some(x=>Boolean(x.displayName)!==Boolean(x.job))){result.textContent="請補齊已填寫玩家的 ID 與職業，或清除未參與的列";return}
+   const parts=rows.filter(x=>x.displayName&&x.job);
    if(!date||!duty){result.textContent="日期與副本名必填";return}
    if(!parts.length){result.textContent="至少填一位在場的人與職業";return}
    const submitBtn=dlg.querySelector(".adv-submit");submitBtn.disabled=true;
@@ -386,6 +439,7 @@ function openWrite(){
  dlg.querySelector("#adv-fFirst").checked=false;dlg.querySelector("#adv-ocr-msg").textContent="";
  dlg.querySelector("#adv-img-msg").textContent="";dlg.querySelector("#adv-fImages").value="";
  dlg.querySelector("#adv-write-result").textContent="";
+ resetWriteOcr();
  dlg.showModal();
 }
 function syncFilterUI(){
@@ -399,7 +453,7 @@ export async function mountAdventure(el,context){
  el.innerHTML=`<div class="adv-wrap">
  <span class="eyebrow">ADVENTURE COLLECTION · 冒險典藏</span>
  <h1 class="adv-h1">冒險手帳</h1>
- <p class="adv-lede">放在紀念館的公用手帳：隨手紀錄冒險者的旅程。</p>
+ <p class="adv-lede">放在紀念館的公用手帳，隨手紀錄冒險者的旅程。</p>
  <p class="adv-banner" id="adv-banner" hidden></p>
  <div class="adv-indexbar" id="adv-indexbar">
  ${["全部","零式","滅本","極本","幻本"].map(c=>`<button class="adv-cat-btn" data-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}

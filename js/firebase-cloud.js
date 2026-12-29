@@ -5,7 +5,7 @@ import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, que
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
-const version='1.1.1';
+const version='1.1.2';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.

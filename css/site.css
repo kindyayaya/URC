@@ -471,8 +471,16 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 .adv-ocr-zone{margin-top:16px;border:1.5px dashed #c9a86a;border-radius:8px;padding:16px;text-align:center;color:#c4aca4;background:#241517}
 .adv-ocr-btn{display:inline-block;margin-top:8px;border:1px solid #dcc38c;background:linear-gradient(#c8ae76,#a5894e);color:#241517;border-radius:6px;padding:8px 18px;font-weight:700;min-height:42px;cursor:pointer}
 .adv-ocr-msg{font-size:13px;margin-top:6px}
+#adv-ocr-preview{margin-top:10px}
+#adv-ocr-preview[hidden]{display:none}
+.adv-ocr-zoom{background:none;border:1px solid #8f8055;color:#f2e9dc;border-radius:6px;padding:4px 12px;margin-bottom:8px;min-height:32px}
+#adv-ocr-preview-scroll{overflow:auto;max-height:360px;border:1px solid #8f8055;border-radius:6px;text-align:left}
+#adv-ocr-preview-img{display:block;width:100%;height:auto}
+#adv-ocr-preview-scroll.adv-ocr-enlarged img{width:auto;max-width:none}
+.adv-ocr-warning{grid-column:1/-1;text-align:left;color:#e0bd83;font-size:12px;line-height:1.4}
+.adv-prow.adv-prow-uncertain select,.adv-prow.adv-prow-uncertain input{border-color:#c9a86a}
 .adv-party{margin-top:12px;display:grid;gap:8px}
-.adv-prow{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px}
+.adv-prow{display:grid;grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:8px}
 .adv-prow select,.adv-prow input{height:44px;background:#241517;border:1px solid #8f8055;border-radius:6px;padding:0 10px;min-width:0;width:100%;color:#f2e9dc}
 .adv-upload{margin-top:16px;border:1.5px dashed #8f8055;border-radius:8px;padding:14px;color:#c4aca4;font-size:13.5px}
 .adv-form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
@@ -487,7 +495,7 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
  .adv-page-title{font-size:23px}.adv-stamp{width:60px;height:60px}
  .adv-peopleBox{height:230px}
  .adv-flipbar{margin:14px 0 0}
- .adv-grid{grid-template-columns:1fr}.adv-prow{grid-template-columns:56px 1fr 1fr}
+ .adv-grid{grid-template-columns:1fr}.adv-prow{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr)}
  .adv-indexbar #adv-search{flex-basis:calc(50% - 4px);min-width:0}
  .adv-indexbar #adv-person{flex:1 1 calc(50% - 4px)}
 }
