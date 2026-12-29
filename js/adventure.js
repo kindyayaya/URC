@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.1.7 前端）
+// URC 冒險手帳（V1.1.8 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v117';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1181';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -151,7 +151,7 @@ function pageHTML(p,side,fold){
  <div class="adv-page-head"><div><div class="adv-page-meta">${esc(meta)}</div><div class="adv-page-title">${esc(p.dutyName)}</div></div>
  <div class="adv-stamp"><span>通關</span><span>×${runs.length}</span></div></div>
  <div class="adv-scrollbox adv-peopleBox"><div class="adv-people">
- ${people.map(e=>`<div class="adv-person"><b>${esc(e.name)}</b>${CORE.includes(e.name)?"":'<span class="adv-other">其他人</span>'}<span class="adv-cnt">來 ${e.count} 次</span><div class="adv-jobs">${[...e.jobs].map(j=>`<span class="adv-job ${JOB_ROLE[j]||"dps"}">${esc(j)}</span>`).join("")}</div></div>`).join("")||'<p class="adv-empty">還沒有紀錄。</p>'}
+ ${people.map(e=>`<div class="adv-person"><b>${esc(e.name)}</b><span class="adv-cnt">來 ${e.count} 次</span><div class="adv-jobs">${[...e.jobs].map(j=>`<span class="adv-job ${JOB_ROLE[j]||"dps"}">${esc(j)}</span>`).join("")}</div></div>`).join("")||'<p class="adv-empty">還沒有紀錄。</p>'}
  </div></div>
  <div class="adv-scrollbox adv-runsBox">
  ${runs.map(r=>`<div class="adv-run"><span class="adv-date">${esc(r.date.slice(5).replace("-","/"))}</span>${r.participants.map(x=>esc(x.displayName)+"（"+esc(x.job)+"）").join("、")}${r.isFirstClear?'<span class="adv-first">初通關</span>':""}
@@ -194,8 +194,10 @@ function renderPage(){
  $("#adv-prev").disabled=start===0;$("#adv-first").disabled=start===0;
  $("#adv-next").disabled=start+step>=list.length;$("#adv-last").disabled=start+step>=list.length;
  const spreadIdx=Math.floor(start/step),spreadTotal=Math.ceil(list.length/step);
- $("#adv-thickL").style.width=(Math.min(spreadIdx,5)*3)+"px";
- $("#adv-thickR").style.width=(Math.min(Math.max(0,spreadTotal-spreadIdx-1),5)*3)+"px";
+ const thickL=Math.min(spreadIdx,5)*3,thickR=Math.min(Math.max(0,spreadTotal-spreadIdx-1),5)*3;
+ $("#adv-thickL").style.width=thickL+"px";
+ $("#adv-thickR").style.width=thickR+"px";
+ spreadEl.style.setProperty("--adv-gutter-shift",((thickR-thickL)/2)+"px");
  root.querySelectorAll("[data-fold]").forEach(b=>b.onclick=()=>flip(b.dataset.fold==="next"?1:-1));
  root.querySelectorAll(".adv-scrollbox").forEach(makeDraggable);
  bindNoteButtons();
@@ -213,7 +215,7 @@ function prepareTexture(article,w,h){
    while(el.firstChild)holder.appendChild(el.firstChild);
    holder.style.transform="translateY(-"+top+"px)";el.append(holder);
   }
-  el.style.overflow="hidden";
+  el.style.overflowY="scroll";el.style.overflowX="hidden";
  });
  clone.style.width=w+"px";clone.style.height=h+"px";
  clone.style.maxWidth="none";clone.style.position="absolute";clone.style.top="0";
@@ -363,7 +365,7 @@ function flip(dir){const list=filtered();if(!list.length)return;goSpread(spreadS
 function resetToFirst(){const list=filtered();if(list.length)curId=pid(list[0]);renderPage()}
 function makeDraggable(el){
  let down=false,startY=0,startTop=0;
- el.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.target.closest("button"))return;down=true;startY=e.clientY;startTop=el.scrollTop;el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.target.closest("button")||e.offsetX>el.clientWidth)return;down=true;startY=e.clientY;startTop=el.scrollTop;el.setPointerCapture(e.pointerId)});
  el.addEventListener("pointermove",e=>{if(down)el.scrollTop=startTop-(e.clientY-startY)});
  const end=()=>down=false;el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
 }
@@ -531,6 +533,7 @@ function wireDutyForm(dlg){
 }
 
 let resetWriteOcr=()=>{};
+let writeDraft=null,writeSubmitted=false;
 function openWrite(){
  let dlg=document.querySelector("#adv-write-dialog");
  if(!dlg){
@@ -587,6 +590,13 @@ function openWrite(){
   resetWriteOcr=clearPreview;
   zoomBtn.onclick=()=>setZoom(zoomBtn.getAttribute("aria-pressed")!=="true");
   dlg.addEventListener("close",()=>{if(!dlg.open)clearPreview()});
+  dlg.addEventListener("close",()=>{
+   if(writeSubmitted){writeDraft=null;writeSubmitted=false;return}
+   writeDraft={cat:dlg.querySelector("#adv-fCat").value,date:dlg.querySelector("#adv-fDate").value,
+    duty:dlg.querySelector("#adv-fDuty").value,note:dlg.querySelector("#adv-fNote").value,
+    first:dlg.querySelector("#adv-fFirst").checked,
+    party:[...dlg.querySelectorAll(".adv-prow")].map(row=>({displayName:row.querySelector(".adv-p-name").value,role:row.querySelector(".adv-p-role").value,job:row.querySelector(".adv-p-job").value}))};
+  });
   const runOcr=async file=>{
    if(!file)return;
    clearPreview();
@@ -595,7 +605,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v117');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1181');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -669,12 +679,12 @@ function openWrite(){
       p.runs.push(r);msg=msg||`蓋章成功：${duty} 通關 ×${p.runs.length}`}
      if(note)r.notes.push({noteId:"demo-note-"+Date.now(),authorName:ctx?.meName||"非典型小可愛",content:note,revision:1,editable:true});
      saveDemo();curId=pid(p);filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();
-     dlg.close();toast(msg+"（示範模式）");
+     writeSubmitted=true;dlg.close();toast(msg+"（示範模式）");
     }else{
      const out=await writeCall({action:'createRun',category,dutyName:duty,date,isFirstClear:first,
       participants:parts,note:note||null,images});
      await loadData();curId=pages.find(p=>p.pageId===out?.pageId)?pid(pages.find(p=>p.pageId===out.pageId)):category+"|"+(out?.dutyName||duty);filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();
-     dlg.close();toast(out?.merged?"同一天已有紀錄：章不重複蓋，新的人已併入":"蓋章成功");
+     writeSubmitted=true;dlg.close();toast(out?.merged?"同一天已有紀錄：章不重複蓋，新的人已併入":"蓋章成功");
     }
     document.querySelector(".adv-book-zone")?.scrollIntoView({behavior:"smooth"});
    }catch(err){result.textContent="未確認儲存："+err.message}
@@ -684,10 +694,11 @@ function openWrite(){
  dlg.querySelector("#adv-write-sub").textContent="署名自動帶入："+(ctx?.meName||"（登入後自動署名）")+(demoMode?"（示範模式）":"");
  const names=[...new Set([...CORE,...pages.flatMap(p=>p.runs.flatMap(r=>r.participants.map(x=>x.displayName)))])];
  dlg.querySelector("#adv-playerList").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
- buildParty(dlg,null);
- dlg.querySelector("#adv-fDate").value=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
- dlg.querySelector("#adv-fDuty").value="";dlg.querySelector("#adv-fNote").value="";
- dlg.querySelector("#adv-fFirst").checked=false;dlg.querySelector("#adv-ocr-msg").textContent="";
+ buildParty(dlg,writeDraft?.party?.length?writeDraft.party:null);
+ dlg.querySelector("#adv-fCat").value=writeDraft?.cat||"極本";
+ dlg.querySelector("#adv-fDate").value=writeDraft?.date||new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Taipei"});
+ dlg.querySelector("#adv-fDuty").value=writeDraft?.duty||"";dlg.querySelector("#adv-fNote").value=writeDraft?.note||"";
+ dlg.querySelector("#adv-fFirst").checked=Boolean(writeDraft?.first);dlg.querySelector("#adv-ocr-msg").textContent="";
  dlg.querySelector("#adv-img-msg").textContent="";dlg.querySelector("#adv-fImages").value="";
  dlg.querySelector("#adv-write-result").textContent="";
  resetWriteOcr();
@@ -753,7 +764,6 @@ export async function mountAdventure(el,context){
  const goto=decodeURIComponent((location.hash.match(/page=([^&]+)/)||[])[1]||"");
  if(goto)curId=goto;
  el.innerHTML=`<div class="adv-wrap">
- <span class="eyebrow">ADVENTURE COLLECTION · 冒險典藏</span>
  <h1 class="adv-h1">冒險手帳</h1>
  <p class="adv-lede">放在紀念館的公用手帳，隨手紀錄冒險者的旅程。</p>
  <p class="adv-banner" id="adv-banner" hidden></p>
@@ -788,6 +798,19 @@ export async function mountAdventure(el,context){
  if(!demoMode&&ctx?.cloud?.adventureAdminAllowed){try{adventureAdmin=await ctx.cloud.adventureAdminAllowed();}catch{}}
  if(root===el&&root.isConnected)$("#adv-open-merge").hidden=!adventureAdmin;
 }
+/* 足跡留言（Steven 定案）：自己有寫呈現自己最新留言、不用署名；自己沒寫呈現別人最新留言、要有署名；都沒寫無心得行。 */
+function trailNoteHTML(notes,player){
+ const sorted=(notes||[]).map((n,i)=>({n,i})).filter(x=>x.n.content)
+  .sort((a,b)=>String(b.n.createdAt||"").localeCompare(String(a.n.createdAt||""))||a.i-b.i)
+  .map(x=>x.n);
+ if(!sorted.length)return"";
+ const isOwn=n=>(n.authorId&&player.playerId)?n.authorId===player.playerId
+  :!!(n.authorName&&player.displayName&&n.authorName===player.displayName);
+ const own=sorted.find(isOwn);
+ if(own)return`<div class="adv-t-n">「${esc(own.content)}」</div>`;
+ const other=sorted[0];
+ return`<div class="adv-t-n">「${esc(other.content)}」${other.authorName?`<span class="adv-by"> — ${esc(other.authorName)}</span>`:""}</div>`;
+}
 /* 個人館足跡：正式資料依目前瀏覽的玩家 playerId 比對；示範資料僅在明確標示的示範模式依名稱比對。 */
 export async function mountAdventureTrail(el,context,player){
  ctx=context;
@@ -809,7 +832,7 @@ export async function mountAdventureTrail(el,context,player){
   +(items.length?items.map(it=>`<div class="adv-t-item" data-cat="${esc(it.p.category)}"><button class="adv-t-card" data-goto="${esc(pid(it.p))}">
   <span class="adv-t-d">${esc(it.r.date.replaceAll("-","."))} · ${esc(it.p.category)}${it.r.isFirstClear?" · 初通關":""}</span>
   <div class="adv-t-t">${esc(it.p.dutyName)} <span>· ${esc(it.me.job)} · 與 ${it.r.participants.length-1} 位夥伴</span></div>
-  ${it.r.notes.length?`<div class="adv-t-n">「${esc(it.r.notes[0].content)}」</div>`:""}
+  ${trailNoteHTML(it.r.notes,player)}
   </button></div>`).join("")+'<p class="muted adv-trail-empty" hidden>這個分類還沒有足跡。</p>':'<p class="muted">手帳裡還沒有你的紀錄。</p>');
  tl.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>{
   location.href="./?view=adventure#page="+encodeURIComponent(b.dataset.goto)});

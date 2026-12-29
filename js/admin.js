@@ -1,15 +1,14 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v117';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v117';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v117';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1181';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v1181';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1181';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v117';
+import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1181';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null,adventureWriters=null;
 let backupSource=null,backupPreview=null,backupSafety=null,backupHistory=null;
 let cloud,db,tab='dashboard',busy=false,selection={},authorized=false,authorizedUid=null,hasAdminSession=false;
 const tabs={dashboard:'總覽',players:'玩家管理',raids:'副本管理',roster:'副本名單',sessions:'出團管理',clears:'通關管理',collections:'收藏內容',portraits:'肖像與銘牌',badges:'徽章管理',importSessions:'批次匯入',thanks:'致謝管理',capsule:'回憶管理',kudos:'讚譽管理',adventureWriters:'冒險手帳管理',backup:'備份與復原'};
-const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const msg=(s,error=false)=>{$('#result').textContent=s;$('#result').classList.toggle('error',error)};
 const btn=(label,cls='')=>`<button type="submit" class="button ${cls}">${esc(label)}</button>`;
 const options=(arr,v)=>arr.map(x=>{let [a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${String(a)===String(v??'')?'selected':''}>${esc(b)}</option>`}).join('');
@@ -55,7 +54,7 @@ function roster(){let r=currRaid(),p=currPlayer();if(!r)return '<p>請先建立�
 function participantRow(i,x,rid,defaultRole=''){const val=x?.playerId?pname(x.playerId):x?.name||'',kind=val?resolveSessionPlayer(db,rid,x?.playerId||val)?.kind:'',role=x?.role||defaultRole;return `<div class="participant" data-participant-row><button type="button" class="button participant-grip" draggable="true" aria-label="拖曳排序；方向鍵可移動" title="拖曳排序（亦可使用上下方向鍵）">⠿</button><label><input list="session-players" name="p${i}" value="${esc(val)}" data-original-id="${esc(x?.playerId||'')}" data-original-label="${esc(val)}" aria-label="參與玩家 ${i+1}" placeholder="玩家名稱"><small data-player-kind>${esc(kind||'')}</small></label><select name="r${i}" aria-label="職位 ${i+1}">${options([['','—'],...ROLES],role)}</select><select name="j${i}" aria-label="職業 ${i+1}">${jobOptions(role,x?.job)}</select><button type="button" class="button" data-remove-participant aria-label="刪除配置列">×</button></div>`;}
 function participantValue(el){return el.dataset.originalId&&el.value===el.dataset.originalLabel?el.dataset.originalId:el.value;}
 function readParticipantRows(form){return [...form.querySelectorAll('[data-participant-row]')].map(row=>({playerId:participantValue(row.querySelector('input[name^=p]')),job:row.querySelector('select[name^=j]').value,role:row.querySelector('select[name^=r]').value})).filter(x=>x.playerId||x.job);}
-function sessionEditor(){let r=currRaid();if(!r)return '<p>請先建立副本。</p>';let s=ss(r).find(x=>x.sessionId===selection.session),parts=s?(s.participants===null?null:orderedSessionParticipants(s)):previousParticipants(db,r.raidId),n=s?.sessionNumber??nextSession(db,r.raidId);let rows=Array.from({length:Math.min(32,Math.max(8,parts?.length||0,selection.sessionRows||0))},(_,i)=>{let x=parts?.[i];const role=(!s&&i<8)?ROLES[i]:(x?.role||ROLES[i]||'');let job=x?.job||'';if(!s&&job&&role){const g=db.jobGroups.find(g=>g.jobs.includes(job));const ok=g&&((g.code==='TANK'&&['MT','ST'].includes(role))||(g.code==='HEALER'&&role.startsWith('H'))||(!['TANK','HEALER'].includes(g.code)&&role.startsWith('D')));if(!ok)job='';}return participantRow(i,x?{...x,role,job}:null,r.raidId,role)}).join('');return `<h2>出團與里程碑</h2>${raidPicker(r)}${picker('session','新增或編輯場次',[['','＋ 新增下一場'],...ss(r).map(x=>[x.sessionId,`第 ${x.sessionNumber} 場 · ${x.date||'日期待補'} · ${x.progress||''}`])],s?.sessionId||'')}${form('session',hidden('raidId',r.raidId)+input('sessionNumber','出團場次',n,'number','readonly')+input('date','日期（既有未知場次可留空）',s?s.date:today(),'date')+input('progress','攻略進度',s?.progress)+input('strategy','攻略方式',s?.strategy)+input('duration','出團時間（分鐘，選填）',s?.duration,'number','min="1"')+check('isMilestone','列為重要里程碑',s?.isMilestone)+area('videoLinks','影片 HTTPS 網址（每行一個）',strLines(s?.videoLinks))+check('unknown','參與名單尚未確認（不儲存下方名單）',parts==null),s?'儲存場次':'新增場次',`<h3>當次出團配置</h3><p class="small muted">新增預帶上一場玩家與職業；職位依序預設 MT、ST、H1、H2、D1、D2、D3、D4，可手動調整，選玩家會自動帶入他上一場的職業，職位不自動改變。選職位後，職業選單上方先列該職位常用職業，橫線下方為其他職業。其他玩家儲存時加入感謝名單。</p><div class="party-ocr"><h4>截圖辨識配置</h4><p class="small muted">選擇或直接貼上（Ctrl+V）包含隊伍列表的遊戲截圖，自動辨識 ID 與職業圖示填入下方配置，填完請確認再儲存。截圖只在你的瀏覽器本機辨識，不上傳；第一次使用會下載 OCR 引擎並存入瀏覽器快取，之後不用重下。</p><div class="party-ocr-controls"><input type="file" accept="image/*" data-party-ocr-file aria-label="隊伍列表截圖"><button type="button" class="button" data-party-ocr>辨識截圖並填入配置</button></div><p class="small" data-party-ocr-status></p></div><div class="participant participant-head"><span></span><span>玩家</span><span>職位</span><span>職業</span><span>移除</span></div><datalist id="session-players">${db.players.map(p=>`<option value="${esc(p.displayName)}"></option>`).join('')}</datalist>${rows}<p><button type="button" class="button" data-add-participant>＋ 增加配置列</button></p>`)}${s?`<button type="button" class="button" data-delete-session="${esc(s.sessionId)}">刪除該場次</button>`:''}${table(['場次','日期','進度','名單'],ss(r).map(x=>[x.sessionNumber,x.date||'待補',x.progress||'—',x.participants===null?'待確認':`${x.participants?.length??0} 人`]))}`;}
+function sessionEditor(){let r=currRaid();if(!r)return '<p>請先建立副本。</p>';let s=ss(r).find(x=>x.sessionId===selection.session),parts=s?(s.participants===null?null:orderedSessionParticipants(s)):previousParticipants(db,r.raidId),n=s?.sessionNumber??nextSession(db,r.raidId);let rows=Array.from({length:Math.min(32,Math.max(8,parts?.length||0,selection.sessionRows||0))},(_,i)=>{let x=parts?.[i];const role=(!s&&i<8)?ROLES[i]:(x?.role||ROLES[i]||'');let job=x?.job||'';if(!s&&job&&role){const g=db.jobGroups.find(g=>g.jobs.includes(job));const ok=g&&((g.code==='TANK'&&['MT','ST'].includes(role))||(g.code==='HEALER'&&role.startsWith('H'))||(!['TANK','HEALER'].includes(g.code)&&role.startsWith('D')));if(!ok)job='';}return participantRow(i,x?{...x,role,job}:null,r.raidId,role)}).join('');return `<h2>出團與里程碑</h2>${raidPicker(r)}${picker('session','新增或編輯場次',[['','＋ 新增下一場'],...ss(r).map(x=>[x.sessionId,`第 ${x.sessionNumber} 場 · ${x.date||'日期待補'} · ${x.progress||''}`])],s?.sessionId||'')}${form('session',hidden('raidId',r.raidId)+input('sessionNumber','出團場次',n,'number','readonly')+input('date','日期（既有未知場次可留空）',s?s.date:'','date')+input('progress','攻略進度',s?.progress)+input('strategy','攻略方式',s?.strategy)+input('duration','出團時間（分鐘，選填）',s?.duration,'number','min="1"')+check('isMilestone','列為重要里程碑',s?.isMilestone)+area('videoLinks','影片 HTTPS 網址（每行一個）',strLines(s?.videoLinks))+check('unknown','參與名單尚未確認（不儲存下方名單）',parts==null),s?'儲存場次':'新增場次',`<h3>當次出團配置</h3><p class="small muted">新增預帶上一場玩家與職業；職位依序預設 MT、ST、H1、H2、D1、D2、D3、D4，可手動調整，選玩家會自動帶入他上一場的職業，職位不自動改變。選職位後，職業選單上方先列該職位常用職業，橫線下方為其他職業。其他玩家儲存時加入感謝名單。</p><div class="party-ocr"><h4>截圖辨識配置</h4><p class="small muted">選擇或直接貼上（Ctrl+V）包含隊伍列表的遊戲截圖，自動辨識 ID 與職業圖示填入下方配置，填完請確認再儲存。截圖只在你的瀏覽器本機辨識，不上傳；第一次使用會下載 OCR 引擎並存入瀏覽器快取，之後不用重下。</p><div class="party-ocr-controls"><input type="file" accept="image/*" data-party-ocr-file aria-label="隊伍列表截圖"><button type="button" class="button" data-party-ocr>辨識截圖並填入配置</button></div><p class="small" data-party-ocr-status></p></div><div class="participant participant-head"><span></span><span>玩家</span><span>職位</span><span>職業</span><span>移除</span></div><datalist id="session-players">${db.players.map(p=>`<option value="${esc(p.displayName)}"></option>`).join('')}</datalist>${rows}<p><button type="button" class="button" data-add-participant>＋ 增加配置列</button></p>`)}${s?`<button type="button" class="button" data-delete-session="${esc(s.sessionId)}">刪除該場次</button>`:''}${table(['場次','日期','進度','名單'],ss(r).map(x=>[x.sessionNumber,x.date||'待補',x.progress||'—',x.participants===null?'待確認':`${x.participants?.length??0} 人`]))}`;}
 function teamDateLabel(r){
  const win=firstParty(db,r);
  if(!r.teamClearSession)return '團隊通關';
@@ -153,7 +152,7 @@ async function fetchAdventurePages(){
  if(!authorized)return;
  advPages=result.pages.slice().sort((a,b)=>a.category.localeCompare(b.category,'zh-Hant')||a.dutyName.localeCompare(b.dutyName,'zh-Hant'));
  if(!advPage())advPageId=advPages[0]?.pageId||'';
- if(!advRun())advRunId=advSorted(advPage())[0]?.runId||'';
+ if(!advRun())advRunId='';
  if(!advPages.some(p=>p.pageId===advMergeTarget))advMergeTarget=advPages[0]?.pageId||'';
  if(!advPages.some(p=>p.pageId===advMergeSource&&p.pageId!==advMergeTarget&&p.category===advPages.find(x=>x.pageId===advMergeTarget)?.category))advMergeSource=advPages.find(p=>p.pageId!==advMergeTarget&&p.category===advPages.find(x=>x.pageId===advMergeTarget)?.category)?.pageId||'';
 }
@@ -226,7 +225,8 @@ $('#module').addEventListener('click',async e=>{
  if(a==='subtab'){advTab=b.dataset.view;advNoteId='';advMergePlan=null;render();await loadAdventureAdmin();return;}
  if(a==='reload'){await loadAdventureAdmin();return;}
  if(a==='selectRun'){advRunId=id;advNoteId='';render();return;}
- if(a==='cancelRun'||a==='cancelNote'){advNoteId='';render();return;}
+ if(a==='cancelRun'){advRunId='';advNoteId='';render();return;}
+ if(a==='cancelNote'){advNoteId='';render();return;}
  if(a==='editNote'){advNoteId=id;render();return;}
  if(a==='addPlayer'){const el=$('[data-adv-roster]');if(el.children.length>=Math.max(8,r.participants.length)){msg('每場最多八位玩家；已合併場次可保留原有人數。',true);return;}el.insertAdjacentHTML('beforeend',advParticipantRow());return;}
  if(a==='removePlayer'){const el=$('[data-adv-roster]');if(el.children.length<=1){msg('至少保留一位玩家。',true);return;}b.closest('.adv-admin-participant').remove();return;}
@@ -257,7 +257,7 @@ $('#login').onclick=async()=>{if(busy)return;lock(true);try{await enterAdmin(awa
 $('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();hasAdminSession=false;clearAdmin();msg('已退出管理後台。');}catch(e){msg('登出失敗：'+e.message,true);}finally{lock(false)}};
 $('#reload').onclick=async()=>{if(busy||!authorized)return;lock(true);try{await reload();msg('已重新讀取正式資料。')}catch(e){msg(e.message,true)}finally{lock(false)}};
 $('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup')refreshExport();if(tab==='adventureWriters')loadAdventureAdmin();}});
-$('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;if(k==='advPage'){advPageId=e.target.value;advRunId=advSorted(advPage())[0]?.runId||'';advNoteId='';render();return;}selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
+$('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;if(k==='advPage'){advPageId=e.target.value;advRunId='';advNoteId='';render();return;}selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
 
 async function runPartyOcr(file,formEl){
   const status=formEl.querySelector('[data-party-ocr-status]'),button=formEl.querySelector('[data-party-ocr]');
@@ -265,7 +265,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v117');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1181');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -531,7 +531,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v117');
+ cloud=await import('./firebase-cloud.js?v=v1181');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

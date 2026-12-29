@@ -474,6 +474,7 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-t-d{color:#9a6b3f;font-size:13px;letter-spacing:1px}
 .adv-t-t{font-weight:700;font-size:16px}.adv-t-t span{font-weight:400;font-size:14px}
 .adv-t-n{font-style:italic;font-size:14px}
+.adv-t-n .adv-by{color:#8a6a45;font-style:normal;font-size:13px}
 dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c;color:#f2e9dc;max-width:760px;width:calc(100vw - 32px);padding:0;max-height:92vh}
 .adv-form-body{padding:24px 26px;overflow-y:auto;max-height:92vh}
 .adv-form-body h2{font-family:Georgia,"Noto Serif TC",serif}
@@ -549,3 +550,22 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 .adv-merge-confirm{display:flex;align-items:center;gap:9px;font-size:14px;color:#f2e9dc}.adv-merge-confirm input{accent-color:#c6a66b}
 .adv-form-actions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){.adv-match-row{align-items:flex-start;flex-wrap:wrap}.adv-merge-route{gap:9px}.adv-match-btn{white-space:normal}}
+
+/* V1.1.8: 手帳頁藏 contextbar；書外緣與索引/翻頁等寬切齊 */
+body[data-context=adventure] .contextbar{display:none}
+body[data-context=adventure] main{padding-top:30px}
+@media(max-width:800px){body[data-context=adventure] main{padding-top:22px}}
+.adv-book{display:flex;align-items:stretch}
+.adv-thickness{flex:none}
+.adv-spread{flex:1 1 auto;min-width:0}
+.adv-gutter{transform:translateX(calc(-50% + var(--adv-gutter-shift,0px)))}
+@media(max-width:760px){.adv-book{display:flex}}
+/* V1.1.8: 人物格/場次區捲軸常駐，翻頁不消失不跳動 */
+.adv-scrollbox{overflow-y:scroll;scrollbar-gutter:stable;padding-right:6px}
+@supports not selector(::-webkit-scrollbar){.adv-scrollbox{scrollbar-width:thin;scrollbar-color:#b98d4f #e8d9b8}}
+.adv-scrollbox::-webkit-scrollbar{width:10px}
+.adv-scrollbox::-webkit-scrollbar-track{background:#e8d9b8;border-radius:5px}
+.adv-scrollbox::-webkit-scrollbar-thumb{background:linear-gradient(#c8a35f,#a87f3e);border-radius:5px;border:2px solid #f3e5c6}
+.adv-scrollbox::-webkit-scrollbar-thumb:hover{background:linear-gradient(#d9b36e,#b98d4f)}
+.adv-scrollbox{scrollbar-width:auto;scrollbar-color:auto}
+@supports not selector(::-webkit-scrollbar){.adv-scrollbox{scrollbar-width:thin;scrollbar-color:#b98d4f #e8d9b8}}
