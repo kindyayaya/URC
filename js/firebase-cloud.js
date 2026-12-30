@@ -3,7 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
-import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1204';
+import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1205';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
 const version='1.2.4';

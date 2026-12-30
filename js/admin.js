@@ -1,10 +1,11 @@
-import {mountMaintenanceAdmin} from './maintenance-ui.js?v=v1204';
+import {renderBackupCapacity} from './backup-capacity.js?v=v1205';
+import {mountMaintenanceAdmin} from './maintenance-ui.js?v=v1205';
 let stopMaintenance=null;
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1204';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical,MAX_DOCS} from './backup.js?v=v1204';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1204';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1205';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical,MAX_DOCS} from './backup.js?v=v1205';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1205';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1204';
+import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1205';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null,adventureWriters=null;
@@ -97,6 +98,27 @@ function thanks(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>'
 function capsule(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const d=capsuleAdmin?.raidId===r.raidId?capsuleAdmin:null;return `<h2>回憶與私人管理紀錄</h2>${raidPicker(r)}<p class="admin-warning">此區僅供指定管理者主動查閱，包含未解封回憶及私人 IP。勿公開或截圖分享私人資訊。</p>${form('capsuleLoad',hidden('raidId',r.raidId),'讀取本副本回憶（含封存）')}${d?`<p>${d.posts.length} 則回憶 · ${esc(d.status)}</p>${d.posts.map(m=>`<section class="panel"><h3>${esc(pname(m.playerId))} · ${esc(m.createdAt)}</h3><p>${esc(m.memoryId)}${m.parentId?' · 追加回顧':''}</p><p style="white-space:pre-wrap">${esc(m.content)}</p><p>${(m.videoLinks||[]).map(x=>{try{const u=new URL(x);return u.protocol==='https:'&&!u.username&&!u.password?`<a href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(u.hostname)} ↗</a>`:''}catch{return ''}}).filter(Boolean).join(' · ')}</p>${Array.from({length:m.imageCount},(_,i)=>`<button type="button" class="button" data-admin-photo="${esc(m.memoryId)}" data-index="${i}">查看照片 ${i+1}</button>`).join('')}${form('capsuleEdit',hidden('memoryId',m.memoryId)+hidden('raidId',r.raidId)+hidden('playerId',m.playerId)+hidden('revision',m.revision)+area('content','修正文字',m.content)+select('category','分類',['','照片','影片','迷因','語錄','故事'],m.category)+select('sessionId','出團場次',[...(m.associationState==='pending'?[[':keep','第'+m.pendingSessionNumber+'場・待建立']]:[]),['','不指定'],...ss(r).map(s=>[s.sessionId,`第 ${s.sessionNumber} 場`])],m.associationState==='pending'?':keep':m.sessionId)+area('videoLinks','相關連結（HTTPS，每行一個，最多5個）',(m.videoLinks||[]).join('\n')),'儲存修正（保留照片）')}${form('capsuleDelete',hidden('memoryId',m.memoryId)+hidden('raidId',r.raidId)+hidden('playerId',m.playerId)+hidden('revision',m.revision),'移除回憶')}</section>`).join('')}${form('capsuleAudit',hidden('raidId',r.raidId),'查閱90天內私人 IP 紀錄（含讚譽）')}${d.audit?`<h3>私人 IP 紀錄</h3>${d.audit.truncated?'<p>達本版1000筆查詢上限。</p>':''}${table(['時間','操作','玩家','IP（連線觀測值）','匿名/管理 UID','操作對象 ID'],d.audit.entries.map(x=>[x.createdAt,x.action,pname(x.playerId),x.ip||'未取得',x.uid,x.memoryId]))}`:''}`:''}`;}
 function kudos(){const r=currRaid();if(!r)return '<p>請先建立副本。</p>';const d=kudosAdmin?.raidId===r.raidId?kudosAdmin:null;return `<h2>隊友讚譽管理</h2>${raidPicker(r)}<p class="small muted">管理者可以隱藏或恢復不當讚譽；保留授予紀錄，不改寫隊友原話。隱藏後不公開、不計入徽章數，仍保留去重資格。私人 IP 在回憶管理查閱。</p>${form('kudosLoad',hidden('raidId',r.raidId),'讀取本副本讚譽（含隱藏）')}${d?`<p>${d.entries.length} 筆紀錄${d.truncated?'（達1000筆顯示上限）':''}</p>${d.entries.map(k=>`<section class="panel"><h3>${esc(pname(k.senderId))} → ${esc(pname(k.receiverId))}</h3><p class="small muted">${esc(k.createdAt)} · ${k.published?'公開':'已隱藏'}</p><p>${k.customBadge?'自創：'+esc(k.customBadge.icon)+' '+esc(k.customBadge.name)+' — '+esc(k.customBadge.description):(k.badgeIds||[]).map(id=>esc(k.badgeSnapshots?.[id]?.nameZh||db.badgeDefinitions.find(b=>b.badgeId===id)?.nameZh||id)).join('、')}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(k.message||'未附留言')}</p>${k.customBadge?form('badgeCustomEdit',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId)+studio(k.customBadge,db.badgeIcons,'correction'),'管理者修正自創徽章'):''}${form(k.published?'kudosHide':'kudosRestore',hidden('raidId',r.raidId)+hidden('kudosId',k.kudosId),k.published?'隱藏讚譽':'恢復公開')}</section>`).join('')}`:''}`;}
 let lastExport,exportRequest=0,mediaNotice='';
+let backupCapacity=null,capacityLoading=false,capacityError=false,capacityRequest=0;
+function resetCapacity(){capacityRequest++;backupCapacity=null;capacityLoading=false;capacityError=false;}
+function capacityContents(){return renderBackupCapacity(backupCapacity,{loading:capacityLoading,error:capacityError});}
+function drawCapacity(){const panel=$('#backup-capacity');if(panel)panel.innerHTML=capacityContents();}
+async function refreshCapacity(){
+ if(!authorized||tab!=='backup'||capacityLoading)return;
+ const id=++capacityRequest,uid=authorizedUid;
+ capacityLoading=true;capacityError=false;backupCapacity=null;drawCapacity();
+ try{
+  const data=await cloud.capsuleCall('urcBackup',{action:'capacity'},true);
+  if(id!==capacityRequest||!authorized||uid!==authorizedUid||tab!=='backup')return;
+  if(!data||!Number.isSafeInteger(data.documents)||!data.limits||!data.checkedAt)throw Error('容量資料格式錯誤');
+  backupCapacity=data;
+ }catch{
+  if(id!==capacityRequest||!authorized||uid!==authorizedUid||tab!=='backup')return;
+  capacityError=true;
+ }finally{
+  if(id===capacityRequest&&authorized&&uid===authorizedUid&&tab==='backup'){capacityLoading=false;drawCapacity();}
+ }
+}
+
 function exportLabel(){
  if(lastExport===undefined)return '讀取中…';
  if(lastExport===null)return '尚無成功匯出紀錄';
@@ -115,7 +137,7 @@ async function refreshExport(){
 const backupModes=[['check','僅檢查（不寫入）'],['missing','補充遺失資料（不覆蓋）'],['overlay','完整復原（覆蓋同 ID、不刪除額外資料）']];
 const backupLabels={players:'玩家',raids:'副本',raidMembers:'副本名單',sessions:'出團',collections:'收藏',badgeDefinitions:'徽章',badgeIcons:'徽章素材',memories:'回憶',kudos:'讚譽',portraitAssets:'肖像檔案資料'};
 const backupStatuses={protected:'所有權不同，保留現況',added:'新增／缺少',identical:'相同',conflict:'內容不同',missing:'圖片缺少'};
-function backup(){const p=backupPreview,b=backupSafety,h=backupHistory;const chosen=p&&p.mode!=='check',blocked=p?.mediaStatus.some(x=>x.target&&x.status==='conflict');return `<div class="backup-admin"><h2>備份與復原</h2><p class="muted">保存紀念館的歷史資料、封存回憶、所有 Firebase 肖像（含初始原圖）及回憶圖片。僅授權管理者可操作。</p><p class="admin-warning">備份含私人封存內容與回憶所有權識別碼，ZIP 未加密，請離線妥善保存，切勿公開。外部連結僅保存網址；不包含登入帳密、驗證憑證、IP 或管理權限。復原前請暫停其他管理者及玩家操作。</p><div class="backup-cards"><section class="panel"><h3>建立完整備份</h3><p class="small muted">最近成功完整匯出：<span id="lastExport" aria-live="polite">${esc(exportLabel()+mediaNotice)}</span><br>匯出成功不代表已下載或保存，請確認本機檔案。</p><p>匯出 ZIP（archive.json、manifest.json、原始圖片）。若有任何檔案缺失或資料在備份期間異動，會停止而不交付不完整的正式備份。</p>${form('backupExport','','建立並下載 ZIP')}</section><section class="panel"><h3>檢查及復原資料</h3><p>選擇同一 Firebase 專案的 URC 原始 ZIP，預設僅檢查。上限 ${MAX_DOCS.toLocaleString('en-US')} 筆文件、300 張圖片、150 MiB 圖片總量及 4 MiB 資料 JSON。請勿重新壓縮。</p>${form('backupPreview',`<label>URC 備份檔<input name="file" type="file" accept=".zip,application/zip" required></label>`+select('mode','操作模式',legacy()?backupModes.slice(0,1):backupModes,'check'),'檢查備份與比對')}</section></div>
+function backup(){const p=backupPreview,b=backupSafety,h=backupHistory;const chosen=p&&p.mode!=='check',blocked=p?.mediaStatus.some(x=>x.target&&x.status==='conflict');return `<div class="backup-admin"><h2>備份與復原</h2><p class="muted">保存紀念館的歷史資料、封存回憶、所有 Firebase 肖像（含初始原圖）及回憶圖片。僅授權管理者可操作。</p><p class="admin-warning">備份含私人封存內容與回憶所有權識別碼，ZIP 未加密，請離線妥善保存，切勿公開。外部連結僅保存網址；不包含登入帳密、驗證憑證、IP 或管理權限。復原前請暫停其他管理者及玩家操作。</p><section id="backup-capacity" class="panel capacity-panel">${capacityContents()}</section><div class="backup-cards"><section class="panel"><h3>建立完整備份</h3><p class="small muted">最近成功完整匯出：<span id="lastExport" aria-live="polite">${esc(exportLabel()+mediaNotice)}</span><br>匯出成功不代表已下載或保存，請確認本機檔案。</p><p>匯出 ZIP（archive.json、manifest.json、原始圖片）。若有任何檔案缺失或資料在備份期間異動，會停止而不交付不完整的正式備份。</p>${form('backupExport','','建立並下載 ZIP')}</section><section class="panel"><h3>檢查及復原資料</h3><p>選擇同一 Firebase 專案的 URC 原始 ZIP，預設僅檢查。上限 ${MAX_DOCS.toLocaleString('en-US')} 筆文件、300 張圖片、150 MiB 圖片總量及 4 MiB 資料 JSON。請勿重新壓縮。</p>${form('backupPreview',`<label>URC 備份檔<input name="file" type="file" accept=".zip,application/zip" required></label>`+select('mode','操作模式',legacy()?backupModes.slice(0,1):backupModes,'check'),'檢查備份與比對')}</section></div>
 ${p?`<section class="panel">${legacy()?'<p class="admin-warning">舊版備份，僅供查閱及比對</p>':''}<h3>復原預覽（尚未寫入紀念資料）</h3><p>備份建立：${esc(backupSource.manifest.createdAt)} · ${esc(backupSource.archive.project)} · SHA-256 完整性通過（非數位簽章）</p><p>目前選擇：${esc(backupModes.find(x=>x[0]===p.mode)?.[1])}</p><div class="backup-stat-grid">${[['缺少文件',p.summary.added],['相同文件',p.summary.identical],['內容不同',p.summary.conflict],['保留額外文件',p.summary.retained]].map(([l,n])=>`<div class="backup-stat"><strong>${esc(n)}</strong><span>${esc(l)}</span></div>`).join('')}</div><p class="small muted">${p.mode==='overlay'?'覆蓋會整份取代同 ID 文件，可能移除備份後新增的職業、通關等內嵌紀錄。其他新增文件及所有權不同的回憶會保留。':p.mode==='missing'?'補充模式保留現有文件；只新增缺少的文件及補回相符文件的遺失圖片。':'僅檢查不寫入資料庫或圖片。'} ${p.metaChanged?'職業群組設定亦將依備份更新。':''}</p>${chosen?'<p class="small muted">復原容量依目前可核對的資料檢查，ZIP 實際大小於匯出時確認（上限 156 MiB）。</p>':''}${(p.warnings||[]).map(w=>`<p class="admin-warning">${esc(w)}</p>`).join('')}<details><summary>查看逐筆資料差異（${p.details.length}）</summary><div class="backup-table">${table(['分類','永久識別碼','狀態'],p.details.map(x=>[backupLabels[x.collection]||x.collection,x.id,backupStatuses[x.status]||x.status]))}</div></details><details><summary>查看圖片差異（${p.mediaStatus.length}）</summary><div class="backup-table">${table(['原始圖片路徑','狀態','本次復原'],p.mediaStatus.map(x=>[x.path,backupStatuses[x.status]||x.status,x.target?'納入':'不納入']))}</div></details><p>圖片：${p.mediaStatus.filter(x=>x.status==='missing').length} 張缺少、${p.mediaStatus.filter(x=>x.status==='conflict').length} 張不同、${p.mediaStatus.filter(x=>x.status==='identical').length} 張相同。</p>${form('backupRecheck',select('mode','切換模式並重新預覽',legacy()?backupModes.slice(0,1):backupModes,p.mode),'重新比對')}${blocked?'<p class="admin-warning">本次復原有同路徑不同內容的圖片，禁止覆蓋；請先人工查明原因。</p>':''}${chosen&&!blocked?`<h3>步驟二：建立復原前安全備份</h3><p>系統將重新讀取現有資料並下載安全備份；若現有資料已異動須重新預覽。若現場已缺少圖片，安全備份會明確標記為不完整，僅供人工保存。</p>${form('backupSafety','','建立並下載復原前備份')}${b?`<p class="admin-warning">安全備份已建立：${esc(b.filename)}。${b.manifest.complete?'完整性已檢查。':'注意：現場已有 '+b.manifest.missing.length+' 張缺少圖片，安全備份不完整，請保留其他原始備份。'}</p><button type="button" class="button" data-backup-redownload>再次下載安全備份</button>${p.mode==='overlay'&&!b.manifest.complete?'<p class="admin-warning">安全備份不完整，禁止覆蓋。請切換至補充模式修復缺圖，再重新預覽。</p>':`<h3>步驟三：確認復原</h3>${form('backupCommit',check('confirm','我已確認安全備份下載完成、檢查差異，並同意依所選模式復原。')+input('confirmText',p.mode==='overlay'?'輸入「覆蓋」確認完整復原':'輸入「復原」確認補充資料','','text','required autocomplete="off"'),'執行復原')}`}`:''}`:''}</section>`:''}
 <section class="panel"><h3>備份及復原紀錄</h3><p class="small muted">最多顯示最近 30 筆伺服器完成紀錄。建立紀錄不表示瀏覽器已成功儲存檔案。</p>${form('backupHistory','','重新讀取操作紀錄')}${h?table(['時間','操作','文件','圖片','缺少圖片'],h.entries.map(x=>[x.createdAt,x.type==='restore'?`復原（新增 ${x.added}／覆蓋 ${x.overwritten}）`:x.type==='restorePending'?'復原已準備（未確認完成）':x.type==='safetyExport'?'復原前安全備份':'完整備份',x.records??'—',x.media??'—',x.missing??0])):''}</section></div>`;}
 function adventureWriterPanel(){
@@ -271,7 +293,7 @@ const renderers={dashboard,players,raids,roster,sessions:sessionEditor,clears,co
 function render(){if(!authorized||!db)return;$('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" class="button" data-tab="${k}" aria-pressed="${tab===k}">${v}</button>`).join('');$('#module').innerHTML=renderers[tab]();document.querySelectorAll('[data-participant-row]').forEach(filterPair);$('#workspace').hidden=false;hydratePortraits($('#module'),d=>cloud.capsuleCall('urcPortrait',d,true));}
 function lock(v){busy=v;$('#login').disabled=v||authorized;$('#logout').disabled=v||!hasAdminSession;$('#reload').disabled=v||!authorized;$('#workspace').inert=v;}
 async function reload(){capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();db=await cloud.loadAdminArchive();importPreview=null;if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();throw e;}}render();}
-function clearAdmin(){stopMaintenance?.();stopMaintenance=null;$('#maintenance-panel').hidden=true;deferred.clear();document.querySelector('dialog[data-issuer]')?.close();document.querySelector('dialog.adv-admin-confirm')?.close();lastExport=undefined;exportRequest++;backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
+function clearAdmin(){stopMaintenance?.();stopMaintenance=null;$('#maintenance-panel').hidden=true;deferred.clear();document.querySelector('dialog[data-issuer]')?.close();document.querySelector('dialog.adv-admin-confirm')?.close();lastExport=undefined;exportRequest++;resetCapacity();backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
 async function enterAdmin(user){
  hasAdminSession=true;
  if(!await cloud.adminAllowed()){await cloud.adminLogout();hasAdminSession=false;throw Error('此 Google 帳號未取得管理授權');}
@@ -280,12 +302,12 @@ async function enterAdmin(user){
  stopMaintenance?.();$('#maintenance-panel').hidden=false;stopMaintenance=mountMaintenanceAdmin(cloud,$('#maintenance-panel'));
  // The independent maintenance toggle is usable even if the archive cannot load.
  try{db=await cloud.loadAdminArchive();}catch(e){db=null;$('#workspace').hidden=true;msg('正式資料讀取失敗：'+e.message+'。維護模式仍可操作。',true);return;}
- if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();msg('冒險手帳讀取失敗：'+e.message,true);return;}}render();msg('管理權限驗證成功，已讀取正式資料。');
+ if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();msg('冒險手帳讀取失敗：'+e.message,true);return;}}render();if(tab==='backup'){refreshExport();refreshCapacity();}msg('管理權限驗證成功，已讀取正式資料。');
 }
 $('#login').onclick=async()=>{if(busy)return;lock(true);try{await enterAdmin(await cloud.adminLogin());}catch(e){clearAdmin();msg(e.message,true);}finally{lock(false)}};
 $('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();hasAdminSession=false;clearAdmin();msg('已退出管理後台。');}catch(e){msg('登出失敗：'+e.message,true);}finally{lock(false)}};
 $('#reload').onclick=async()=>{if(busy||!authorized)return;lock(true);try{await reload();msg('已重新讀取正式資料。')}catch(e){msg(e.message,true)}finally{lock(false)}};
-$('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup')refreshExport();if(tab==='adventureWriters')loadAdventureAdmin();}});
+$('#tabs').addEventListener('click',e=>{let t=e.target.closest('[data-tab]');if(t&&!busy){tab=t.dataset.tab;exportRequest++;lastExport=undefined;resetCapacity();if(tab!=='backup'){backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;}importPreview=null;capsuleAdmin=null;kudosAdmin=null;render();if(tab==='backup'){refreshExport();refreshCapacity();}if(tab==='adventureWriters')loadAdventureAdmin();}});
 $('#module').addEventListener('change',e=>{if(e.target.dataset.pick&&!busy){let k=e.target.dataset.pick;if(k==='advPage'){advPageId=e.target.value;advRunId='';advNoteId='';render();return;}selection[k]=e.target.value;if(k==='raid'){capsuleAdmin=null;kudosAdmin=null;delete selection.session;delete selection.clearSession;}if(k==='raid'||k==='session')delete selection.sessionRows;if(k==='player')delete selection.portraitCollection;render();}});
 
 async function runPartyOcr(file,formEl){
@@ -294,7 +316,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1204');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1205');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -364,6 +386,7 @@ participantModule.addEventListener('drop',e=>{if(draggedParticipant)e.preventDef
 participantModule.addEventListener('dragend',()=>{draggedParticipant?.classList.remove('participant-dragging');draggedParticipant=null;});
 participantModule.addEventListener('keydown',e=>{const grip=e.target.closest('.participant-grip');if(!grip||busy||!['ArrowUp','ArrowDown'].includes(e.key))return;const row=grip.closest('[data-participant-row]'),other=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling;if(!other?.matches('[data-participant-row]'))return;e.preventDefault();row.parentElement.insertBefore(row,e.key==='ArrowUp'?other:other.nextSibling);grip.focus();});
 $('#module').addEventListener('click',e=>{if(e.target.closest('[data-backup-redownload]')&&!busy&&authorized&&backupSafety)downloadBackup(backupSafety);});
+$('#module').addEventListener('click',e=>{if(e.target.closest('[data-capacity-refresh]')&&!busy&&authorized)refreshCapacity();});
 bindStudio($('#module'),()=>db?.badgeIcons||[]);
 const moduleRoot=$('#module');
 moduleRoot.addEventListener('input',e=>{const f=e.target.closest('[data-action=badge]');if(f)f.dataset.edited='yes';});
@@ -499,7 +522,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
    const source=backupSource,prev=backupPreview;const result=await restoreBackup(call,source,prev,backupSafety,progress);committed=true;backupSafety=null;
    if(result.historical){backupSource=null;backupPreview=null;await reload();render();msg('已查證該次復原曾提交成功，目前資料可能已變更，請重新比對。');return;}
    progress('重新讀取並驗證復原文件…');const live=await call({action:'snapshot'});const key=x=>x.collection+'/'+x.id;const map=new Map(live.archive.records.map(x=>[key(x),x]));const expected=source.archive.records.filter(x=>prev.details.some(d=>d.collection===x.collection&&d.id===x.id&&(d.status==='added'||d.status==='identical'||prev.mode==='overlay'&&d.status==='conflict')));const differences=expected.filter(x=>!map.has(key(x))||canonical(map.get(key(x)).data)!==canonical(x.data));
-   backupSource=null;backupPreview=null;await reload();backupHistory=await call({action:'history'});render();msg(`復原交易已完成：新增 ${result.added}、覆蓋 ${result.overwritten} 筆，${result.media} 張圖片已核對。${differences.length?'重新讀取時有 '+differences.length+' 筆差異（可能已被後續操作修改），請重新比對。':'復原文件重新比對通過。'}`,differences.length>0);
+   backupSource=null;backupPreview=null;await reload();backupHistory=await call({action:'history'});render();resetCapacity();refreshCapacity();msg(`復原交易已完成：新增 ${result.added}、覆蓋 ${result.overwritten} 筆，${result.media} 張圖片已核對。${differences.length?'重新讀取時有 '+differences.length+' 筆差異（可能已被後續操作修改），請重新比對。':'復原文件重新比對通過。'}`,differences.length>0);
   }else if(a==='backupHistory'){await refreshExport();backupHistory=await call({action:'history'});render();msg('已讀取備份及復原紀錄。');}
  }catch(err){if(a==='backupExport')refreshExport();if(a==='backupCommit'){backupSafety=null;backupPreview=null;backupSource=null;}render();msg((committed?'復原已寫入，但後續驗證未完成，請重新讀取確認：':a==='backupCommit'?'復原未確認完成；請讀取紀錄確認，勿直接重複提交。已補回的圖片可能保留：':'備份／檢查未完成：')+err.message,true);}finally{lock(false)}return;}
  if(a.startsWith('account')){lock(true);try{const pid=f.playerId,call=(action,extra={})=>cloud.capsuleCall('urcAccount',{action,playerId:pid,...extra},true);if(a==='accountSet'){if(!confirm('確認設定／重設密碼並使此玩家舊登入失效？'))return;await call('set',{password:f.password});}else if(a==='accountDisable'||a==='accountEnable'){if(!confirm('確認變更帳號狀態？'))return;await call(a==='accountDisable'?'disable':'enable');}else if(a==='accountMigrate'){if(!f.confirm)throw Error('請先核對並勾選確認');await call('migrate',{restoreGeneration:accountView.restoreGeneration,memoryId:f.memoryId,ownerUid:f.ownerUid,revision:Number(f.revision),confirm:true});}accountView={playerId:pid,...await call('status')};if(a==='accountLegacy'||a==='accountMigrate')Object.assign(accountView,await call('legacyList'));render();msg('帳號操作完成');}catch(err){msg('帳號操作未完成：'+err.message,true);}finally{e.target.querySelectorAll('input[type=password]').forEach(x=>x.value='');lock(false)}return;}
@@ -560,7 +583,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v1204');
+ cloud=await import('./firebase-cloud.js?v=v1205');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

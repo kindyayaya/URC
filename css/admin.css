@@ -92,3 +92,30 @@
 .maintenance-admin .actions{margin:0}
 .maintenance-stop{background:#202d35!important;color:#f0c59e!important;border:1px solid #b47853!important}
 .maintenance-admin [data-maintenance-result]:empty{display:none}
+
+/* Backup capacity monitor */
+.capacity-panel{margin-top:16px}
+.capacity-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.capacity-heading h3{margin:0}
+.capacity-overall{font-size:.92rem;margin:14px 0;color:#79d6bf;font-weight:650}
+.capacity-overall[data-level="warning"]{color:#e7bd72}
+.capacity-overall[data-level="danger"]{color:#ffaaa2}
+.capacity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.capacity-item{background:#111b234d;border:1px solid var(--line);border-radius:7px;padding:13px 15px;min-width:0}
+.capacity-item-top,.capacity-item-values{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.capacity-item-top{font-size:.94rem;font-weight:650}
+.capacity-item-values{font-size:.88rem;color:var(--muted);margin-top:7px}
+.capacity-pct{font-size:.9rem;color:#79d6bf;font-variant-numeric:tabular-nums}
+.capacity-meter{height:7px;border-radius:10px;background:#ffffff12;overflow:hidden;margin-top:10px}
+.capacity-meter-inner{display:block;height:100%;border-radius:inherit;background:#72b6a4;transition:width .18s ease}
+.capacity-item[data-level="warning"] .capacity-pct{color:#e7bd72}
+.capacity-item[data-level="warning"] .capacity-meter-inner{background:#d8a757}
+.capacity-item[data-level="danger"] .capacity-pct{color:#ffaaa2}
+.capacity-item[data-level="danger"] .capacity-meter-inner{background:#dc7770}
+.capacity-item[data-level="unknown"] .capacity-pct{color:var(--muted)}
+.capacity-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
+.capacity-footer p{margin:0}
+
+.capacity-overall[data-level="unknown"]{color:var(--muted)}
+@media(max-width:600px){.capacity-grid{grid-template-columns:1fr}.capacity-item{padding:12px}.capacity-heading{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.capacity-meter-inner{transition:none}}
