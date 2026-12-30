@@ -399,12 +399,17 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-write-btn{border:1px solid #dcc38c;background:linear-gradient(#e0a458,#b97f3a);color:#241517;border-radius:6px;padding:0 18px;font-weight:700}
 .adv-book-zone{position:relative;padding:6px 0 0}
 .adv-book{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;justify-content:center;align-items:stretch}
-.adv-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:linear-gradient(160deg,#f9f0da,#f3e5c6);border-radius:8px;box-shadow:0 18px 44px rgba(0,0,0,.55)}
-.adv-gutter{position:absolute;left:50%;top:0;bottom:0;width:120px;transform:translateX(-50%);z-index:14;pointer-events:none;background:linear-gradient(90deg,rgba(101,67,33,0) 0,rgba(101,67,33,.10) 28%,rgba(101,67,33,.30) 44%,rgba(70,45,20,.48) 50%,rgba(101,67,33,.30) 56%,rgba(101,67,33,.10) 72%,rgba(101,67,33,0) 100%)}
+.adv-spread{--adv-gutter-gradient:linear-gradient(90deg,rgba(101,67,33,0) 0,rgba(101,67,33,.10) 28%,rgba(101,67,33,.30) 44%,rgba(70,45,20,.48) 50%,rgba(101,67,33,.30) 56%,rgba(101,67,33,.10) 72%,rgba(101,67,33,0) 100%);position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;background:linear-gradient(160deg,#f9f0da,#f3e5c6);border-radius:8px;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+.adv-gutter{position:absolute;left:50%;top:0;bottom:0;width:120px;transform:translateX(-50%);z-index:14;pointer-events:none;background:var(--adv-gutter-gradient)}
 .adv-gutter:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(70,45,20,.55)}
-.adv-thickness{align-self:stretch;margin:3px 0;max-width:36px;border-radius:50% / 8px;background:repeating-linear-gradient(90deg,#e8dcc0 0 2px,#b8a67e 2px 3px);opacity:.9;transition:width .35s}
+/* 紙疊從書頁下伸出：先畫完整 8px 圓角，再由正面書頁遮住內側，
+   避免以 3px 細條本身做圓角導致半徑被壓縮。格線寬度仍由原厚度控制。 */
+.adv-thickness{position:relative;z-index:0;align-self:stretch;margin:0;max-width:36px;opacity:.9;transition:width .35s;pointer-events:none}
+.adv-thickness::before{content:"";position:absolute;top:0;bottom:0;border-radius:8px;background:repeating-linear-gradient(90deg,#e8dcc0 0 2px,#b8a67e 2px 3px)}
 #adv-thickL{justify-self:end}
 #adv-thickR{justify-self:start}
+#adv-thickL::before{left:0;right:-16px}
+#adv-thickR::before{left:-16px;right:0}
 .adv-page{position:relative;width:100%;background:linear-gradient(160deg,#f9f0da,#f3e5c6);color:#3d2c22;padding:26px 30px;font-family:"Noto Serif TC","Songti TC","Microsoft JhengHei",serif;overflow:hidden}
 .adv-page.left{border-radius:8px 2px 2px 8px;padding:26px 46px 30px 28px;box-shadow:inset -34px 0 38px -26px rgba(101,67,33,.5)}
 .adv-page.right{border-radius:2px 8px 8px 2px;padding:26px 28px 30px 46px;box-shadow:inset 34px 0 38px -26px rgba(101,67,33,.5)}
@@ -415,6 +420,10 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-fold{position:absolute;bottom:0;width:44px;height:44px;z-index:4;border:0;padding:0;background:transparent;opacity:0;transition:opacity .25s,transform .25s}
 .adv-fold.next{right:0;background:linear-gradient(315deg,#f3e5c6 0 49%,#d9c69a 50%,#efe0bc 100%);border-top-left-radius:6px;transform-origin:bottom right;transform:scale(.55)}
 .adv-fold.prev{left:0;background:linear-gradient(45deg,#f3e5c6 0 49%,#d9c69a 50%,#efe0bc 100%);border-top-right-radius:6px;transform-origin:bottom left;transform:scale(.55)}
+/* 只在露出的底頁三角區重畫原書頁的內框，與原框的 7px 內距接續。 */
+.adv-fold::after{content:"";position:absolute;top:0;bottom:7px;pointer-events:none;border-bottom:1px solid #c9a86a55}
+.adv-fold.prev::after{left:7px;right:0;border-left:1px solid #c9a86a55;border-bottom-left-radius:5px;clip-path:polygon(0 6px,0 100%,calc(100% - 6px) 100%)}
+.adv-fold.next::after{left:0;right:7px;border-right:1px solid #c9a86a55;border-bottom-right-radius:5px;clip-path:polygon(100% 6px,100% 100%,6px 100%)}
 .adv-fold:hover,.adv-fold:focus-visible{opacity:1;transform:scale(1)}
 .adv-page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1px solid #e0cda3;padding-bottom:14px}
 .adv-page-meta{font-size:13px;color:#9a6b3f;letter-spacing:2px}
@@ -425,8 +434,8 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-sec-title small{color:#9a6b3f;font-weight:400;margin-left:8px}
 .adv-scrollbox{overflow-y:auto;padding-right:8px;cursor:grab;user-select:none;-webkit-user-select:none;scrollbar-width:thin;scrollbar-color:#c9a86a transparent}
 .adv-scrollbox:active{cursor:grabbing}
-.adv-peopleBox{height:210px;margin-top:14px}
-.adv-runsBox{height:190px;margin-top:14px;border-top:1px dashed #e0cda3}
+.adv-peopleBox{height:290px;margin-top:14px}
+.adv-runsBox{height:270px;margin-top:14px;border-top:1px dashed #e0cda3}
 .adv-people{display:grid;grid-template-columns:1fr;gap:8px;font-size:14px}
 .adv-person{border:1px solid #e0cda3;border-radius:8px;padding:10px 12px;background:#fff8}
 .adv-person b{font-size:15px}.adv-cnt{color:#9a6b3f;font-size:12px;margin-left:6px}
@@ -512,7 +521,7 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
  .adv-page.left,.adv-page.right{border-radius:8px;padding:20px 16px 24px;box-shadow:none}
  .adv-book{grid-template-columns:20px minmax(0,1fr) 20px}.adv-thickness{max-width:20px}
  .adv-page-title{font-size:23px}.adv-stamp{width:60px;height:60px}
- .adv-peopleBox{height:230px}
+ .adv-peopleBox{height:310px}
  .adv-flipbar{margin:14px 0 0}
  .adv-grid{grid-template-columns:1fr}.adv-prow{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr)}
  .adv-indexbar #adv-search{flex-basis:calc(50% - 4px);min-width:0}
@@ -520,10 +529,18 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 }
 
 /* 冒險手帳：已驗收 B 版斜角捲頁，僅動畫期間建立圖層 */
-.adv-diagonal-curl-layer{position:absolute;inset:0;z-index:13;pointer-events:none;overflow:visible}
-.adv-diagonal-curl-layer.mobile{overflow:hidden;border-radius:8px}
-.adv-diagonal-paper{position:absolute;transform-origin:0 0;will-change:transform,clip-path;pointer-events:none}
+/* 桌面平展頁在固定書溝之下；真正捲起的背面、曲面可以遮住書溝。
+   外層不建立 stacking context，讓兩種紙面分別與書溝比較 z-index。 */
+.adv-diagonal-curl-layer{position:absolute;inset:0;z-index:auto;pointer-events:none;overflow:visible}
+.adv-diagonal-curl-layer.mobile{z-index:13;overflow:hidden;border-radius:8px}
+.adv-diagonal-paper{position:absolute;z-index:15;transform-origin:0 0;will-change:transform,clip-path;pointer-events:none}
+.adv-diagonal-paper.front{z-index:13}
 .adv-diagonal-crease-shade{position:absolute;inset:0;background:#704419;pointer-events:none;opacity:0}
+/* 落下的紙頁最後才形成與固定書溝完全相同的半側漸層。 */
+.adv-diagonal-settle-shadow{position:absolute;top:0;bottom:0;width:60px;background-image:var(--adv-gutter-gradient);background-size:120px 100%;background-repeat:no-repeat;pointer-events:none;opacity:0}
+.adv-diagonal-settle-shadow.spine-right{right:0;background-position:left top}
+.adv-diagonal-settle-shadow.spine-left{left:0;background-position:right top}
+.adv-diagonal-settle-shadow.spine-left::after{content:"";position:absolute;left:0;top:0;bottom:0;width:1px;background:rgba(70,45,20,.55)}
 .adv-curl-ground{position:absolute;inset:0;z-index:7;pointer-events:none;border-radius:8px;opacity:0}
 .adv-spread[aria-busy="true"]{pointer-events:none}
 
