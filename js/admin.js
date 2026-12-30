@@ -1,8 +1,8 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1181';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v1181';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1181';
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1191';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical} from './backup.js?v=v1191';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1191';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1181';
+import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1191';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null,adventureWriters=null;
@@ -175,7 +175,7 @@ function advRunsPanel(){
  if(advPages===null)return '<p class="muted">尚未讀取冒險手帳。</p>'+advButton('reload','重新讀取紀錄');
  const p=advPage(),r=advRun();
  if(!p)return '<p class="admin-empty">目前沒有副本紀錄。</p>'+advButton('reload','重新讀取紀錄');
- return picker('advPage','選擇副本',advOptions(),p.pageId)+'<div class="actions"><span class="muted">通關章數 <strong class="adv-admin-stat">'+p.clearCount+'</strong></span><span class="muted">初通關 <strong class="adv-admin-stat">'+esc(p.firstClearDate||'未標記')+'</strong></span><span class="muted">參與玩家 <strong class="adv-admin-stat">'+new Set(p.runs.flatMap(r=>r.participants.map(x=>x.playerId))).size+'</strong></span></div>'+
+ return '<div class="adv-admin-page-picker">'+picker('advPage','選擇副本',advOptions(),p.pageId)+advButton('renamePage','修改名稱',p.nameToken?'':'disabled title="請先更新後端"')+'</div><div class="actions"><span class="muted">通關章數 <strong class="adv-admin-stat">'+p.clearCount+'</strong></span><span class="muted">初通關 <strong class="adv-admin-stat">'+esc(p.firstClearDate||'未標記')+'</strong></span><span class="muted">參與玩家 <strong class="adv-admin-stat">'+new Set(p.runs.flatMap(r=>r.participants.map(x=>x.playerId))).size+'</strong></span></div>'+
  '<div class="admin-table"><table><thead><tr><th>日期</th><th>初通關</th><th>參與玩家</th><th>心得</th><th>照片</th><th>操作</th></tr></thead><tbody>'+advSorted(p).map(x=>'<tr '+(r?.runId===x.runId?'class="adv-admin-selected"':'')+'><td>'+esc(x.date)+'</td><td>'+(x.isFirstClear?'初通關':'—')+'</td><td>'+x.participants.length+' 人</td><td>'+x.notes.length+' 則</td><td>'+x.imageCount+' 張</td><td><div class="actions">'+advButton('selectRun','查看／編輯','data-id="'+esc(x.runId)+'"')+advButton('deleteRun','刪除','data-id="'+esc(x.runId)+'" '+(x.runToken?'':'disabled'),'adv-admin-danger')+'</div></td></tr>').join('')+'</tbody></table></div>'+
  (!p.runs.length?'<p class="admin-empty">尚無通關紀錄。</p>':'')+(r?advRunEditor(r):'')+'<section class="panel adv-admin-detail"><h3>副本共用心得</h3>'+(p.notes.map(n=>advNote(n)).join('')||'<p class="muted">尚無心得。</p>')+'</section>';
 }
@@ -204,6 +204,29 @@ function confirmAdventureDelete(title,impact){
   dlg.showModal();no.focus();
  });
 }
+function promptAdventureRename(page){
+ return new Promise(resolve=>{
+  const dlg=document.createElement('dialog');dlg.className='adv-admin-confirm';
+  dlg.setAttribute('aria-label','修改副本名稱');
+  dlg.innerHTML='<h2>修改副本名稱</h2><p class="muted" data-current-name></p><form><div class="admin-fields"><label class="wide">新名稱<input name="dutyName" type="text" maxlength="160" required autocomplete="off"></label></div><p class="muted">更名後舊名稱不再出現在搜尋及名稱建議，既有紀錄不變。</p><p role="alert" data-rename-error></p><div class="actions"><button class="button" type="button" data-cancel>取消</button><button class="button primary" type="submit">確認更名</button></div></form>';
+  document.body.append(dlg);
+  dlg.querySelector('[data-current-name]').textContent=advLabel(page);
+  const form=dlg.querySelector('form'),field=dlg.querySelector('[name="dutyName"]'),error=dlg.querySelector('[data-rename-error]');
+  field.value=page.dutyName;
+  let finished=false;const finish=value=>{if(finished)return;finished=true;dlg.close();dlg.remove();resolve(value);};
+  dlg.querySelector('[data-cancel]').onclick=()=>finish(null);
+  dlg.addEventListener('cancel',e=>{e.preventDefault();finish(null);});dlg.addEventListener('close',()=>finish(null));
+  const key=s=>String(s??'').normalize('NFKC').trim().replace(/\s+/gu,'').toLocaleLowerCase('en');
+  form.onsubmit=e=>{
+   e.preventDefault();const name=field.value.trim();
+   if(!name||name.length>160||/[\u0000-\u001f\u007f]/u.test(name)){error.textContent='請輸入有效的副本名稱（最多 160 字）。';return;}
+   if(name===page.dutyName){error.textContent='副本名稱未變更。';return;}
+   if(advPages.some(p=>p.pageId!==page.pageId&&p.category===page.category&&[p.dutyName,...(p.aliases||[])].some(n=>key(n)===key(name)))){error.textContent='正確名稱已存在，請使用副本合併功能。';return;}
+   finish(name);
+  };
+  dlg.showModal();field.focus();field.select();
+ });
+}
 const advFindNote=id=>[...(advPage()?.notes||[]),...(advPage()?.runs.flatMap(r=>r.notes)||[])].find(n=>n.noteId===id);
 async function advMutation(data,requestId,success){
  lock(true);let committed=false;
@@ -224,6 +247,7 @@ $('#module').addEventListener('click',async e=>{
  const a=b.dataset.advAdmin,id=b.dataset.id,p=advPage(),r=advRun();
  if(a==='subtab'){advTab=b.dataset.view;advNoteId='';advMergePlan=null;render();await loadAdventureAdmin();return;}
  if(a==='reload'){await loadAdventureAdmin();return;}
+ if(a==='renamePage'){if(!p?.nameToken)return;const dutyName=await promptAdventureRename(p);if(!dutyName||!authorized||busy)return;const payload={action:'adminRenamePage',pageId:p.pageId,nameToken:p.nameToken,dutyName};await advMutation(payload,requestFor(b,payload),'副本名稱已更新。');return;}
  if(a==='selectRun'){advRunId=id;advNoteId='';render();return;}
  if(a==='cancelRun'){advRunId='';advNoteId='';render();return;}
  if(a==='cancelNote'){advNoteId='';render();return;}
@@ -265,7 +289,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1181');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1191');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -531,7 +555,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v1181');
+ cloud=await import('./firebase-cloud.js?v=v1191');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

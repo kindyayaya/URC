@@ -555,11 +555,11 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 body[data-context=adventure] .contextbar{display:none}
 body[data-context=adventure] main{padding-top:30px}
 @media(max-width:800px){body[data-context=adventure] main{padding-top:22px}}
-.adv-book{display:flex;align-items:stretch}
-.adv-thickness{flex:none}
-.adv-spread{flex:1 1 auto;min-width:0}
-.adv-gutter{transform:translateX(calc(-50% + var(--adv-gutter-shift,0px)))}
-@media(max-width:760px){.adv-book{display:flex}}
+/* 翻頁穩定：兩側預留相同的最大厚度，書頁區和中線不受厚度動畫影響。 */
+.adv-book{grid-template-columns:15px minmax(0,1fr) 15px}
+.adv-spread{min-width:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.adv-thickness{max-width:15px}
+@media(max-width:760px){.adv-spread{grid-template-columns:minmax(0,1fr)}}
 /* V1.1.8: 人物格/場次區捲軸常駐，翻頁不消失不跳動 */
 .adv-scrollbox{overflow-y:scroll;scrollbar-gutter:stable;padding-right:6px}
 @supports not selector(::-webkit-scrollbar){.adv-scrollbox{scrollbar-width:thin;scrollbar-color:#b98d4f #e8d9b8}}

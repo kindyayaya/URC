@@ -68,3 +68,9 @@
 .adv-admin-confirm .actions{justify-content:flex-end;margin-top:18px}
 .adv-admin-confirm .adv-admin-danger{background:#4a282b}
 @media(max-width:600px){.adv-admin-tabs .button{flex:1}.adv-admin-participant{grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.2fr) auto;gap:4px}.adv-admin-participant input,.adv-admin-participant select,.adv-admin-participant .button{padding:4px}}
+
+/* Name correction in the existing adventure record picker. */
+.adv-admin-page-picker{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:12px 0;max-width:800px}
+.adv-admin-page-picker .admin-picker{flex:1 1 220px;min-width:0;margin:0;max-width:none}
+.adv-admin-page-picker .button{min-height:44px;white-space:nowrap}
+.adv-admin-confirm [data-rename-error]{color:#ffb4ac}

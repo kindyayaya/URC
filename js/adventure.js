@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.1.8 前端）
+// URC 冒險手帳（V1.1.9 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v1181';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1191';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -197,30 +197,29 @@ function renderPage(){
  const thickL=Math.min(spreadIdx,5)*3,thickR=Math.min(Math.max(0,spreadTotal-spreadIdx-1),5)*3;
  $("#adv-thickL").style.width=thickL+"px";
  $("#adv-thickR").style.width=thickR+"px";
- spreadEl.style.setProperty("--adv-gutter-shift",((thickR-thickL)/2)+"px");
  root.querySelectorAll("[data-fold]").forEach(b=>b.onclick=()=>flip(b.dataset.fold==="next"?1:-1));
  root.querySelectorAll(".adv-scrollbox").forEach(makeDraggable);
  bindNoteButtons();
 }
 let runningTurn=null;
 const ADV_PAGE_TURN_MS=1000;
+function readPageScrolls(article){return Array.from(article.querySelectorAll(".adv-scrollbox"),el=>el.scrollTop)}
+function restorePageScrolls(article,tops){
+ article.querySelectorAll(".adv-scrollbox").forEach((el,i)=>{el.scrollTop=tops[i]??0});
+}
 function prepareTexture(article,w,h){
  const clone=article.cloneNode(true);
  clone.querySelectorAll(".adv-fold").forEach(el=>el.remove());
- const scrolls=article.querySelectorAll(".adv-scrollbox");
- [...clone.querySelectorAll(".adv-scrollbox")].forEach((el,i)=>{
-  const top=scrolls[i]?.scrollTop||0;
-  if(top){
-   const holder=document.createElement("div");
-   while(el.firstChild)holder.appendChild(el.firstChild);
-   holder.style.transform="translateY(-"+top+"px)";el.append(holder);
-  }
+ // cloneNode 不會複製 scrollTop；在原頁仍存在時保存真實位置，
+ // 等翻頁紙面插入 DOM 後，再同步內容及捲軸滑塊。
+ const scrollTops=readPageScrolls(article);
+ clone.querySelectorAll(".adv-scrollbox").forEach(el=>{
   el.style.overflowY="scroll";el.style.overflowX="hidden";
  });
  clone.style.width=w+"px";clone.style.height=h+"px";
  clone.style.maxWidth="none";clone.style.position="absolute";clone.style.top="0";
  clone.style.margin="0";clone.style.pointerEvents="none";
- return clone;
+ return {node:clone,scrollTops};
 }
 // B: a separate corner-led fold, using polygon clipping plus a curved ribbon around the crease.
 // The fold advances diagonally from the lower outer corner. The spine remains anchored.
@@ -272,14 +271,15 @@ function diagonalGeometry(t,w,h,sign){
  }
  return {front,back,bands,angle,d,nx,ny,radius};
 }
-function buildDiagonalSheet(spread,oldPage,newLeaf,w,h,sign,mobile){
+function buildDiagonalSheet(spread,frontTexture,newLeaf,w,h,sign,mobile){
  const wrapper=document.createElement("div");wrapper.className="adv-diagonal-curl-layer"+(mobile?" mobile":"");wrapper.setAttribute("aria-hidden","true");wrapper.inert=true;
- const frontTexture=prepareTexture(oldPage,w,h),backTexture=prepareTexture(newLeaf,w,h);
+ const backTexture=prepareTexture(newLeaf,w,h),paperScrolls=[];
  const left=mobile?0:sign===1?spread.getBoundingClientRect().width/2:0;
  function layer(texture,kind){
   const wrap=document.createElement("div");wrap.className="adv-diagonal-paper "+kind;
   wrap.style.cssText="left:"+left+"px;top:0;width:"+w+"px;height:"+h+"px";
-  const art=texture.cloneNode(true);art.style.left="0";
+  const art=texture.node.cloneNode(true);art.style.left="0";
+  paperScrolls.push({art,scrollTops:texture.scrollTops});
   const shade=document.createElement("div");shade.className="adv-diagonal-crease-shade";
   wrap.append(art,shade);wrapper.append(wrap);return {wrap,shade};
  }
@@ -302,6 +302,7 @@ function buildDiagonalSheet(spread,oldPage,newLeaf,w,h,sign,mobile){
   folded.wrap.style.filter="drop-shadow(0 5px 5px rgba(61,34,14,"+(.22*Math.sin(Math.PI*t)).toFixed(3)+"))";
  }
  spread.append(wrapper);
+ for(const {art,scrollTops} of paperScrolls)restorePageScrolls(art,scrollTops);
  return {wrapper,paint};
 }
 
@@ -321,6 +322,7 @@ function goSpread(start){
  const w=oldPage.getBoundingClientRect().width,h=oldPage.getBoundingClientRect().height;
  if(w<10||h<10){curId=pid(list[s]);renderPage();return}
  const oldTexture=prepareTexture(oldPage,w,h);
+ const stationaryScrolls=oldStationary?readPageScrolls(oldStationary):[];
  curId=pid(list[s]);renderPage();
  const newStationary=mobile?null:spread.querySelector(sign===1?".adv-page.left":".adv-page.right");
  const backPage=mobile?spread.querySelector(".adv-page.left"):newStationary;
@@ -340,7 +342,10 @@ function goSpread(start){
   spread.style.height=h+"px";spread.setAttribute("aria-busy","true");
   spread.append(shadow);
   sheet=buildDiagonalSheet(spread,oldTexture,backPage,w,h,sign,mobile);
-  if(oldStationary&&newStationary)newStationary.replaceWith(oldStationary);
+  if(oldStationary&&newStationary){
+   newStationary.replaceWith(oldStationary);
+   restorePageScrolls(oldStationary,stationaryScrolls);
+  }
   runningTurn={finish};
   function paint(t){
    sheet.paint(t);
@@ -605,7 +610,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1181');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1191');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
