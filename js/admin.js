@@ -1,8 +1,10 @@
-import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1203';
-import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical,MAX_DOCS} from './backup.js?v=v1203';
-import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1203';
+import {mountMaintenanceAdmin} from './maintenance-ui.js?v=v1204';
+let stopMaintenance=null;
+import {badgeArt,studio,bindStudio} from './badge-art.js?v=v1204';
+import {inspectZip,exportBackup,downloadBackup,previewBackup,restoreBackup,canonical,MAX_DOCS} from './backup.js?v=v1204';
+import {portraitImage,portraitButton,hydratePortraits,openPortraitEditor} from './portrait.js?v=v1204';
 import {jobName} from './job-names.js';
-import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1203';
+import {evidence,firstParty,firstPartyCandidate,fellowshipConfig,resolveSessionPlayer,planImport,plan,ROLES,nextSession,previousParticipants,previousPlayerParticipation,jobsForRole,orderedSessionParticipants,memberKey,clearProfileDefaults} from './admin-model.js?v=v1204';
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const deferred=new Set();
 let importPreview=null,capsuleAdmin=null,kudosAdmin=null,accountView=null,adventureWriters=null;
@@ -269,13 +271,16 @@ const renderers={dashboard,players,raids,roster,sessions:sessionEditor,clears,co
 function render(){if(!authorized||!db)return;$('#tabs').innerHTML=Object.entries(tabs).map(([k,v])=>`<button type="button" class="button" data-tab="${k}" aria-pressed="${tab===k}">${v}</button>`).join('');$('#module').innerHTML=renderers[tab]();document.querySelectorAll('[data-participant-row]').forEach(filterPair);$('#workspace').hidden=false;hydratePortraits($('#module'),d=>cloud.capsuleCall('urcPortrait',d,true));}
 function lock(v){busy=v;$('#login').disabled=v||authorized;$('#logout').disabled=v||!hasAdminSession;$('#reload').disabled=v||!authorized;$('#workspace').inert=v;}
 async function reload(){capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();db=await cloud.loadAdminArchive();importPreview=null;if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();throw e;}}render();}
-function clearAdmin(){deferred.clear();document.querySelector('dialog[data-issuer]')?.close();document.querySelector('dialog.adv-admin-confirm')?.close();lastExport=undefined;exportRequest++;backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
+function clearAdmin(){stopMaintenance?.();stopMaintenance=null;$('#maintenance-panel').hidden=true;deferred.clear();document.querySelector('dialog[data-issuer]')?.close();document.querySelector('dialog.adv-admin-confirm')?.close();lastExport=undefined;exportRequest++;backupSource=null;backupPreview=null;backupSafety=null;backupHistory=null;capsuleAdmin=null;kudosAdmin=null;resetAdventureAdmin();importPreview=null;authorized=false;authorizedUid=null;db=null;$('#workspace').hidden=true;$('#module').innerHTML='';$('#identity').textContent='';}
 async function enterAdmin(user){
  hasAdminSession=true;
  if(!await cloud.adminAllowed()){await cloud.adminLogout();hasAdminSession=false;throw Error('此 Google 帳號未取得管理授權');}
- const data=await cloud.loadAdminArchive();
  if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');
- db=data;authorized=true;authorizedUid=user.uid;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();msg('冒險手帳讀取失敗：'+e.message,true);return;}}render();msg('管理權限驗證成功，已讀取正式資料。');
+ authorized=true;authorizedUid=user.uid;$('#identity').textContent=`${user.email||'Google 管理者'} · ${user.uid}`;
+ stopMaintenance?.();$('#maintenance-panel').hidden=false;stopMaintenance=mountMaintenanceAdmin(cloud,$('#maintenance-panel'));
+ // The independent maintenance toggle is usable even if the archive cannot load.
+ try{db=await cloud.loadAdminArchive();}catch(e){db=null;$('#workspace').hidden=true;msg('正式資料讀取失敗：'+e.message+'。維護模式仍可操作。',true);return;}
+ if((await cloud.adminCurrentUser())?.uid!==user.uid)throw Error('登入狀態已變更，請重新登入。');if(tab==='adventureWriters'){try{await fetchAdventureAdmin();}catch(e){render();msg('冒險手帳讀取失敗：'+e.message,true);return;}}render();msg('管理權限驗證成功，已讀取正式資料。');
 }
 $('#login').onclick=async()=>{if(busy)return;lock(true);try{await enterAdmin(await cloud.adminLogin());}catch(e){clearAdmin();msg(e.message,true);}finally{lock(false)}};
 $('#logout').onclick=async()=>{if(busy)return;lock(true);try{await cloud.adminLogout();hasAdminSession=false;clearAdmin();msg('已退出管理後台。');}catch(e){msg('登出失敗：'+e.message,true);}finally{lock(false)}};
@@ -289,7 +294,7 @@ async function runPartyOcr(file,formEl){
   if(button)button.disabled=true;
   try{
     setStatus('正在讀取截圖…');
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1203');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1204');
     const raid=currRaid(),sessionNumber=Number(formEl.elements.sessionNumber.value);
     const known=[];
     for(const player of db.players){
@@ -555,7 +560,7 @@ $('#module').addEventListener('submit',async e=>{e.preventDefault();if(busy||!au
 });
 lock(true);
 try{
- cloud=await import('./firebase-cloud.js?v=v1203');
+ cloud=await import('./firebase-cloud.js?v=v1204');
  await cloud.observeAdminAuth(user=>{
   hasAdminSession=!!user;
   if(authorized&&user?.uid!==authorizedUid){clearAdmin();msg('登入狀態已變更，請重新登入。');}

@@ -581,3 +581,12 @@ body[data-context=adventure] main{padding-top:30px}
 .adv-scrollbox::-webkit-scrollbar-thumb:hover{background:linear-gradient(#d9b36e,#b98d4f)}
 .adv-scrollbox{scrollbar-width:auto;scrollbar-color:auto}
 @supports not selector(::-webkit-scrollbar){.adv-scrollbox{scrollbar-width:thin;scrollbar-color:#b98d4f #e8d9b8}}
+
+/* Independent maintenance message; no layout change when normal. */
+#maintenance-banner[hidden]{display:none!important}
+.maintenance-banner{padding:10px 24px;text-align:center;background:#493821;border-bottom:1px solid #ad8b51;color:#f3dbac;font-size:.9rem;font-weight:600}
+dialog.maintenance-notice{width:min(460px,calc(100% - 32px));max-height:90vh;box-sizing:border-box;padding:28px;background:#202d35;color:#f2eee4;border:1px solid #ad8b51;border-radius:9px;box-shadow:0 24px 72px #0009}
+dialog.maintenance-notice::backdrop{background:rgba(9,13,17,.62)}
+.maintenance-notice h2{margin:0 0 16px;color:#e3cc98;font-size:1.55rem}
+.maintenance-notice p{line-height:1.7;margin:0 0 12px;color:#ddd8cd}
+.maintenance-notice .actions{display:flex;justify-content:flex-end;margin-top:22px}

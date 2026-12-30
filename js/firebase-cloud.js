@@ -1,11 +1,12 @@
 // Version pinned to Firebase's documented CDN distribution.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, collection, doc, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
+import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1204';
 const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
 const all=[...core,'kudos'];
-const version='1.2.3';
+const version='1.2.4';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.
@@ -21,6 +22,27 @@ function currentRaidLabels(raids){
 function config(){const c=globalThis.URC_FIREBASE_CONFIG;if(!c?.apiKey||!c?.projectId||!c?.appId||!c?.authDomain)throw Error('Firebase Web 設定不完整');return c;}
 function make(name){const app=initializeApp(config(),name);return {app,auth:getAuth(app),store:getFirestore(app)};}
 let main,admin;
+let publicMaintenance=null;
+export function observeMaintenance(callback,onError=()=>{},asAdmin=false){
+ const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
+ return onSnapshot(doc(ctx.store,'siteMeta','maintenance'),{includeMetadataChanges:true},snapshot=>{
+  // A cached missing document must not be mistaken for a confirmed recovery.
+  if(snapshot.metadata.fromCache)return;
+  const state=parseMaintenance(snapshot);
+  if(!asAdmin)publicMaintenance=state;
+  callback(state);
+ },onError);
+}
+export async function readMaintenance(asAdmin=false){
+ const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
+ const state=parseMaintenance(await getDocFromServer(doc(ctx.store,'siteMeta','maintenance')));
+ if(!asAdmin)publicMaintenance=state;
+ return state;
+}
+export function assertPlayerWritable(){
+ if(publicMaintenance?.enabled)throw Error(MESSAGE);
+}
+
 export async function loadArchive(){
  main??=make('urc-collector');
  const meta=await getDocFromServer(doc(main.store,'siteMeta','main'));
@@ -106,8 +128,10 @@ export async function capsuleCall(name,data,asAdmin=false){
  const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
  await ctx.auth.authStateReady();
  if(asAdmin&&!await adminAllowed())throw Error('管理者未授權');
+ if(!asAdmin&&playerMutation(name,data))assertPlayerWritable();
  try{return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:name==='urcBackup'?310000:90000})(data)).data;}
  catch(err){
+  if(!asAdmin&&playerMutation(name,data)&&err.message?.includes(MESSAGE))window.dispatchEvent(new Event('urc-maintenance-blocked'));
   if(name==='urcKudos'&&err.message?.includes('全員通關'))err.message=err.message.replace('全員通關','團隊通關');
   throw err;
  }

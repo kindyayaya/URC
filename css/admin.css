@@ -83,3 +83,12 @@
 .button.adv-writer-revoke{background:#583237;border-color:#ae6a70;color:#efb4b4}
 .button.adv-writer-revoke:hover{background:#713e43;border-color:#d1878d;color:#ffdad7}
 .button.adv-writer-grant,.button.adv-writer-revoke{white-space:nowrap}
+
+.maintenance-admin-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.maintenance-admin h2{margin:0 0 10px}
+.maintenance-state{font-weight:700;margin:0 0 6px;color:var(--muted)}
+.maintenance-state[data-state="off"]{color:#79d6bf}
+.maintenance-state[data-state="on"]{color:#edb575}
+.maintenance-admin .actions{margin:0}
+.maintenance-stop{background:#202d35!important;color:#f0c59e!important;border:1px solid #b47853!important}
+.maintenance-admin [data-maintenance-result]:empty{display:none}

@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.2.3 前端）
+// URC 冒險手帳（V1.2.4 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v1203';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1204';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -94,6 +94,7 @@ const SEED=[
 
 ];const LS_DATA="urc-adv-demo-data-v1",LS_MARK="urc-adv-bookmark-v1";
 let ctx=null,pages=[],demoMode=true,loadError="";
+const noteDrafts=new Map();
 let filter={cat:"全部",person:"",q:""};
 let curId="滅本|滅暗雲";
 try{curId=localStorage.getItem(LS_MARK)||curId}catch{}
@@ -120,6 +121,7 @@ async function loadData(){
    pages=normalizePages(d.pages);demoMode=false;return;
   }catch(e){loadError=e.message||String(e);}
  }
+ if(ctx?.cloudEnabled){demoMode=false;pages=[];loadError=loadError||"正式資料尚未連線";return;}
  try{pages=normalizePages(JSON.parse(localStorage.getItem(LS_DATA))||structuredClone(SEED))}
  catch{pages=normalizePages(structuredClone(SEED))}
 }
@@ -396,7 +398,9 @@ function findNote(noteId){
 }
 function bindNoteButtons(){
  root.querySelectorAll("[data-note-add]").forEach(b=>b.onclick=async()=>{
-  const text=prompt("補一句話（自動署名）");if(!text?.trim())return;
+  const key=JSON.stringify([ctx?.active||"",b.dataset.noteAdd,b.dataset.run]);
+  const text=prompt("補一句話（自動署名）",noteDrafts.get(key)||"");if(!text?.trim())return;
+  noteDrafts.set(key,text);
   try{
    if(demoMode){
     const p=pages.find(x=>pid(x)===b.dataset.duty),r=p?.runs.find(x=>x.runId===b.dataset.run);
@@ -406,16 +410,18 @@ function bindNoteButtons(){
     await writeCall({action:'addNote',pageId:b.dataset.noteAdd,runId:b.dataset.run||null,content:text.trim()});
     await loadData();renderAll();
    }
-   toast("已補進手帳");
+   noteDrafts.delete(key);toast("已補進手帳");
   }catch(e){toast("未完成："+e.message)}
  });
  root.querySelectorAll("[data-note-edit]").forEach(b=>b.onclick=async()=>{
   const f=findNote(b.dataset.noteEdit);if(!f)return;
-  const text=prompt("修改心得",f.n.content);if(text==null||!text.trim())return;
+  const key=JSON.stringify([ctx?.active||"",f.n.noteId]);
+  const text=prompt("修改心得",noteDrafts.get(key)??f.n.content);if(text==null||!text.trim())return;
+  noteDrafts.set(key,text);
   try{
    if(demoMode){f.n.content=text.trim();f.n.revision++;saveDemo();renderPage()}
    else{await writeCall({action:'editNote',noteId:f.n.noteId,content:text.trim(),revision:f.n.revision});await loadData();renderAll()}
-   toast("已修改");
+   noteDrafts.delete(key);toast("已修改");
   }catch(e){toast("未完成："+e.message+"（可能已被修改，請重新整理）")}
  });
  root.querySelectorAll("[data-note-del]").forEach(b=>b.onclick=async()=>{
@@ -443,7 +449,9 @@ function renderIndex(){
  $("#adv-personList").innerHTML=persons.map(n=>`<option value="${esc(n)}">`).join("");
  $("#adv-dutyList").innerHTML=pages.map(p=>`<option value="${esc(p.dutyName)}">${esc(p.category)}</option>`).join("");
  const banner=$("#adv-banner");
- if(demoMode){banner.hidden=false;banner.textContent="後端尚未連接，示範資料（寫入只存這台瀏覽器）"+(loadError?"":"");}
+ const writeButton=$("#adv-open-write");if(writeButton)writeButton.disabled=!!loadError&&!demoMode;
+ if(loadError&&!demoMode){banner.hidden=false;banner.textContent="正式手帳讀取失敗，請重新整理後再試。";}
+ else if(demoMode){banner.hidden=false;banner.textContent="後端尚未連接，示範資料（寫入只存這台瀏覽器）"+(loadError?"":"");}
  else banner.hidden=true;
 }
 function renderAll(){renderIndex();renderPage()}
@@ -550,6 +558,8 @@ function wireDutyForm(dlg){
 let resetWriteOcr=()=>{};
 let writeDraft=null,writeSubmitted=false;
 function openWrite(){
+ if(loadError&&!demoMode){toast("正式手帳尚未讀取，請重新整理後再試。");return;}
+ try{ctx?.cloud?.assertPlayerWritable?.();}catch(e){toast(e.message);return;}
  let dlg=document.querySelector("#adv-write-dialog");
  if(!dlg){
   dlg=document.createElement("dialog");dlg.id="adv-write-dialog";dlg.className="adv-dialog";
@@ -620,7 +630,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1203');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1204');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -789,6 +799,7 @@ export async function mountAdventureTrail(el,context,player){
  }
  items.sort((a,b)=>b.r.date.localeCompare(a.r.date));
  const tl=el.querySelector("#adv-timeline"),scroll=el.querySelector("#adv-timeline-scroll");
+ if(loadError&&!demoMode){tl.innerHTML='<p class="adv-banner">正式冒險足跡讀取失敗，請重新整理後再試。</p>';return;}
  tl.innerHTML=(demoMode?'<p class="adv-banner">後端尚未連接，示範資料</p>':"")
   +(items.length?items.map(it=>`<div class="adv-t-item" data-cat="${esc(it.p.category)}"><button class="adv-t-card" data-goto="${esc(pid(it.p))}">
   <span class="adv-t-d">${esc(it.r.date.replaceAll("-","."))} · ${esc(it.p.category)}${it.r.isFirstClear?" · 初通關":""}</span>
