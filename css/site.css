@@ -471,8 +471,8 @@ body[data-context=adventure] .context-dot{background:#e0a458}
 .adv-timeline{position:relative;margin:0 0 4px;padding-left:26px}
 @media(max-width:760px){
  .adv-trail-head{flex-direction:column;align-items:stretch;gap:10px}
- .adv-trail-index{flex-wrap:nowrap}
- .adv-trail-index .adv-cat-btn{flex:1 1 0;padding:0 6px}
+ .adv-trail-index{flex-wrap:wrap;gap:4px}
+ .adv-trail-index .adv-cat-btn{flex:1 1 0;padding:0 4px}
  .adv-timeline-scroll{padding-right:8px}
 }
 .adv-timeline:before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:linear-gradient(#e0a458,#e0a45833)}
@@ -550,23 +550,18 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 .adv-ocr-badge{width:36px;height:36px;object-fit:contain;flex:0 0 36px;border:1px solid #8f8055;border-radius:4px;background:#241517}
 @media(max-width:760px){.adv-id-field{gap:4px}.adv-ocr-badge{width:28px;height:28px;flex-basis:28px}}
 
-/* Adventure duty name resolution and merge dialog */
+/* Adventure duty name resolution */
 
 .adv-match-box{border:1px solid #8f8055;border-radius:6px;background:#241517;padding:12px 14px;margin:12px 0 16px;color:#f2e9dc;font-size:14px}
-.adv-match-box[hidden],#adv-open-merge[hidden]{display:none!important}
+.adv-match-box[hidden]{display:none!important}
 .adv-match-title{font-weight:600;color:#ddc48f;line-height:1.5}
 .adv-match-title strong{color:#f2e9dc}
 .adv-match-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #8f805544}
 .adv-match-row:last-of-type{border-bottom:0}.adv-match-btn{border:1px solid #8f8055;border-radius:6px;background:linear-gradient(#382226,#2b1a1c);color:#f2e9dc;padding:7px 13px;white-space:nowrap;min-height:38px;font-size:13px}
 .adv-match-btn:hover{border-color:#dcc38c;color:#dcc38c}
 .adv-match-end{text-align:right;padding-top:10px}.adv-match-end .adv-match-btn{background:transparent}
-.adv-merge-selects{margin-top:14px}.adv-merge-route{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid #8f805544}
-.adv-merge-route>span{color:#d3b77b;font-size:20px}.adv-merge-route strong{overflow-wrap:anywhere}
-.adv-merge-total{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}.adv-merge-total strong{font-size:24px;color:#ddc48f;font-family:Georgia,"Noto Serif TC",serif}
-.adv-merge-details{font-size:13px;color:#c4aca4;line-height:1.8}.adv-merge-details strong{color:#f2e9dc;font-weight:600}
-.adv-merge-confirm{display:flex;align-items:center;gap:9px;font-size:14px;color:#f2e9dc}.adv-merge-confirm input{accent-color:#c6a66b}
 .adv-form-actions button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:520px){.adv-match-row{align-items:flex-start;flex-wrap:wrap}.adv-merge-route{gap:9px}.adv-match-btn{white-space:normal}}
+@media(max-width:520px){.adv-match-row{align-items:flex-start;flex-wrap:wrap}.adv-match-btn{white-space:normal}}
 
 /* V1.1.8: 手帳頁藏 contextbar；書外緣與索引/翻頁等寬切齊 */
 body[data-context=adventure] .contextbar{display:none}

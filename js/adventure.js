@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.2.1 前端）
+// URC 冒險手帳（V1.2.2 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v1201';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1202';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -99,7 +99,7 @@ let curId="滅本|滅暗雲";
 try{curId=localStorage.getItem(LS_MARK)||curId}catch{}
 const mqMobile=matchMedia("(max-width:760px)");
 
-const CAT_ORDER=["極本","幻本","零式","滅本"];
+const CAT_ORDER=["極本","幻本","零式","滅本","其他"];
 function normalizePages(raw){
  return (raw||[]).map(p=>({
   pageId:p.pageId||"",category:p.category,dutyName:p.dutyName,aliases:Array.isArray(p.aliases)?p.aliases.filter(n=>typeof n==="string"):[],
@@ -557,7 +557,7 @@ function openWrite(){
   <h2>寫一筆</h2>
   <p class="adv-form-sub" id="adv-write-sub"></p>
   <div class="adv-grid">
-  <div class="adv-field"><label>分類 *</label><select id="adv-fCat"><option>極本</option><option>幻本</option><option>零式</option><option>滅本</option></select></div>
+  <div class="adv-field"><label>分類 *</label><select id="adv-fCat">${CAT_ORDER.map(c=>`<option>${c}</option>`).join("")}</select></div>
   <div class="adv-field"><label>日期 *</label><input type="date" id="adv-fDate" required></div>
   <div class="adv-field"><label>副本名 *（打字帶出已有副本，選了就是蓋章）</label><input id="adv-fDuty" list="adv-duty-options" placeholder="例如：滅暗雲" required></div>
   <div class="adv-field"><label>初通關</label><label class="adv-check"><input type="checkbox" id="adv-fFirst"> 這是初通關</label></div>
@@ -620,7 +620,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1201');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1202');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
@@ -719,55 +719,6 @@ function openWrite(){
  resetWriteOcr();
  dlg._refreshDuty();
  dlg.showModal();
-}let adventureAdmin=false;
-async function adventureAdminCall(data){
- if(!adventureAdmin||demoMode)throw Error("僅限已登入的管理者操作");
- return ctx.cloud.capsuleCall('urcAdventureWrite',{contract:'ADV-1',requestId:crypto.randomUUID(),...data},true);
-}
-function openMerge(){
- if(!adventureAdmin||demoMode)return;
- let dlg=document.querySelector("#adv-merge-dialog");
- if(!dlg){
-  dlg=document.createElement("dialog");dlg.id="adv-merge-dialog";dlg.className="adv-dialog";
-  dlg.innerHTML='<div class="adv-form-body"><h2>合併副本</h2><p class="adv-form-sub">僅合併同分類副本。保留頁面的名稱將成為主要名稱。</p><div class="adv-field"><label for="adv-merge-cat">分類</label><select id="adv-merge-cat"><option>極本</option><option>幻本</option><option>零式</option><option selected>滅本</option></select></div><div class="adv-grid adv-merge-selects"><div class="adv-field"><label for="adv-merge-source">來源副本（合併後改為別名）</label><select id="adv-merge-source"></select></div><div class="adv-field"><label for="adv-merge-target">保留副本</label><select id="adv-merge-target"></select></div></div><div id="adv-merge-preview" class="adv-match-box" aria-live="polite"></div><label class="adv-merge-confirm"><input type="checkbox" id="adv-merge-check"> 我已確認這兩個名稱為同一個副本</label><p id="adv-merge-result" role="status"></p><div class="adv-form-actions"><button type="button" id="adv-merge-cancel">取消</button><button type="button" class="adv-submit" id="adv-merge-confirm" disabled>確認合併</button></div></div>';
-  document.body.appendChild(dlg);
-  const cat=dlg.querySelector("#adv-merge-cat"),src=dlg.querySelector("#adv-merge-source"),dest=dlg.querySelector("#adv-merge-target"),box=dlg.querySelector("#adv-merge-preview"),check=dlg.querySelector("#adv-merge-check"),confirmBtn=dlg.querySelector("#adv-merge-confirm"),result=dlg.querySelector("#adv-merge-result"),cancel=dlg.querySelector("#adv-merge-cancel");
-  let sequence=0,plan=null,saving=false;
-  const options=excluded=>'<option value="">請選擇副本</option>'+pages.filter(p=>p.pageId&&p.category===cat.value&&p.pageId!==excluded).map(p=>'<option value="'+esc(p.pageId)+'">'+esc(p.dutyName)+' · '+countDates(p)+' 次</option>').join("");
-  function reset(){src.innerHTML=options();dest.innerHTML=options(src.value);render();}
-  async function render(){
-   const seq=++sequence;plan=null;check.checked=false;check.disabled=true;confirmBtn.disabled=true;result.textContent="";
-   if(!src.value||!dest.value){box.innerHTML='<div class="adv-form-sub">請選擇來源副本及保留副本，以預覽合併結果。</div>';return;}
-   box.innerHTML='<div class="adv-form-sub">正在讀取合併預覽…</div>';
-   try{
-    const preview=await adventureAdminCall({action:'adminMergePreview',sourcePageId:src.value,targetPageId:dest.value});
-    if(seq!==sequence)return;
-    plan=preview;
-    box.innerHTML='<div class="adv-merge-route"><div><div class="adv-form-sub">來源副本</div><strong>'+esc(plan.sourceName)+'</strong><div class="adv-form-sub">通關 '+plan.sourceCount+' 次</div></div><span aria-hidden="true">→</span><div><div class="adv-form-sub">保留副本</div><strong>'+esc(plan.targetName)+'</strong><div class="adv-form-sub">通關 '+plan.targetCount+' 次</div></div></div><div class="adv-merge-total"><span>合併後通關次數</span><strong>'+plan.clearCount+' 次</strong></div><div class="adv-merge-details"><div>同日合併 <strong>'+plan.sameDates.length+' 天</strong>'+(plan.sameDates.length?' · '+plan.sameDates.map(d=>esc(d.replaceAll("-","."))).join("、"):'')+'</div><div>保留心得 <strong>'+plan.notes+' 則</strong> · 保留圖片 <strong>'+plan.images+' 張</strong></div><div>新增／保留別名：<strong>'+plan.aliases.map(esc).join("、")+'</strong></div></div>'+(plan.overflow.length?'<div class="adv-banner">無法合併：'+plan.overflow.map(esc).join("、")+' 的圖片合計超過 5 張，請先處理，系統不會刪除圖片。</div>':'');
-    check.disabled=Boolean(plan.overflow.length);
-   }catch(e){if(seq===sequence)box.textContent=e.message;}
-  }
-  cat.onchange=reset;
-  src.onchange=()=>{const old=dest.value;dest.innerHTML=options(src.value);if(old&&old!==src.value)dest.value=old;render()};
-  dest.onchange=render;check.onchange=()=>{confirmBtn.disabled=check.disabled||!check.checked||!plan||saving};
-  cancel.onclick=()=>{if(!saving){++sequence;dlg.close()}};
-  dlg.addEventListener('cancel',e=>{if(saving)e.preventDefault();else ++sequence});
-  confirmBtn.onclick=async()=>{
-   if(!adventureAdmin||!plan||!check.checked||check.disabled||saving)return;
-   const selected=plan;saving=true;confirmBtn.disabled=true;cat.disabled=src.disabled=dest.disabled=check.disabled=cancel.disabled=true;result.textContent="合併中…";
-   try{
-    const out=await adventureAdminCall({action:'adminMergePages',sourcePageId:selected.sourcePageId,targetPageId:selected.targetPageId,previewToken:selected.previewToken});
-    await loadData();const merged=pages.find(p=>p.pageId===out.pageId);
-    if(merged)curId=pid(merged);
-    filter={cat:"全部",person:"",q:""};syncFilterUI();renderAll();dlg.close();
-    if(demoMode){adventureAdmin=false;$("#adv-open-merge").hidden=true;toast("合併已完成，正式資料暫時讀取失敗，請重新整理。");}
-    else toast("合併完成："+selected.targetName);
-   }catch(e){await render();result.textContent="合併未確認："+e.message;}
-   finally{saving=false;cat.disabled=src.disabled=dest.disabled=cancel.disabled=false;confirmBtn.disabled=true;}
-  };
-  dlg._reset=reset;
- }
- dlg._reset();dlg.showModal();
 }
 
 function syncFilterUI(){
@@ -783,12 +734,11 @@ export async function mountAdventure(el,context){
  <p class="adv-lede">放在紀念館的公用手帳，隨手紀錄冒險者的旅程。</p>
  <p class="adv-banner" id="adv-banner" hidden></p>
  <div class="adv-indexbar" id="adv-indexbar">
- ${["全部","極本","幻本","零式","滅本"].map(c=>`<button class="adv-cat-btn" data-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}
+ ${["全部",...CAT_ORDER].map(c=>`<button class="adv-cat-btn" data-cat="${c}" aria-pressed="${c==="全部"}">${c}</button>`).join("")}
  <input type="search" id="adv-person" list="adv-personList" placeholder="搜尋人物" aria-label="搜尋人物"><datalist id="adv-personList"></datalist>
  <input type="search" id="adv-search" placeholder="搜尋副本" aria-label="搜尋副本">
  <datalist id="adv-dutyList"></datalist>
  <button class="adv-write-btn" id="adv-open-write">＋ 寫一筆</button>
- <button class="adv-match-btn" id="adv-open-merge" hidden>合併副本</button>
  </div>
  <section class="adv-book-zone">
  <div class="adv-book"><div class="adv-thickness" id="adv-thickL"></div>
@@ -806,12 +756,8 @@ export async function mountAdventure(el,context){
  $("#adv-prev").onclick=()=>flip(-1);$("#adv-next").onclick=()=>flip(1);
  $("#adv-first").onclick=()=>goSpread(0);$("#adv-last").onclick=()=>goSpread(Number.MAX_SAFE_INTEGER);
  $("#adv-open-write").onclick=openWrite;
- $("#adv-open-merge").onclick=openMerge;
  mqMobile.onchange=()=>{if(root?.isConnected)renderPage()};
  await loadData();renderAll();
- adventureAdmin=false;
- if(!demoMode&&ctx?.cloud?.adventureAdminAllowed){try{adventureAdmin=await ctx.cloud.adventureAdminAllowed();}catch{}}
- if(root===el&&root.isConnected)$("#adv-open-merge").hidden=!adventureAdmin;
 }
 /* 足跡留言（Steven 定案）：自己有寫呈現自己最新留言、不用署名；自己沒寫呈現別人最新留言、要有署名；都沒寫無心得行。 */
 function trailNoteHTML(notes,player){
