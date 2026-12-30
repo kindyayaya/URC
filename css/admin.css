@@ -74,3 +74,12 @@
 .adv-admin-page-picker .admin-picker{flex:1 1 220px;min-width:0;margin:0;max-width:none}
 .adv-admin-page-picker .button{min-height:44px;white-space:nowrap}
 .adv-admin-confirm [data-rename-error]{color:#ffb4ac}
+
+/* 冒險手帳寫入權限：已驗收選擇 B，僅調整按鈕與狀態配色。 */
+.adv-writer-status.enabled{color:#8bceb1}
+.adv-writer-status.disabled{color:var(--muted)}
+.button.adv-writer-grant{background:#254c40;border-color:#75ae93;color:#acdfc3}
+.button.adv-writer-grant:hover{background:#315e4d;border-color:#8bceb1;color:#d0efdf}
+.button.adv-writer-revoke{background:#583237;border-color:#ae6a70;color:#efb4b4}
+.button.adv-writer-revoke:hover{background:#713e43;border-color:#d1878d;color:#ffdad7}
+.button.adv-writer-grant,.button.adv-writer-revoke{white-space:nowrap}
