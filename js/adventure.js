@@ -1,8 +1,8 @@
-// URC 冒險手帳（V1.2.5 前端）
+// URC 冒險手帳（V1.2.6 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v1205';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1206';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -276,10 +276,16 @@ function diagonalGeometry(t,w,h,sign){
 function buildDiagonalSheet(spread,frontTexture,newLeaf,w,h,sign,mobile){
  const wrapper=document.createElement("div");wrapper.className="adv-diagonal-curl-layer"+(mobile?" mobile":"");wrapper.setAttribute("aria-hidden","true");wrapper.inert=true;
  const backTexture=prepareTexture(newLeaf,w,h),paperScrolls=[],settleShadows=[];
- const left=mobile?0:sign===1?spread.getBoundingClientRect().width/2:0;
+ // clip-path cuts the painted polygon, not the transformed element's scrollable bounds.
+ // The fold can rise above the spine by at most one page width; reserve this upward
+ // space and a small shadow bleed within the book's existing side rails and bar gap.
+ // The wrapper clips the invisible excess without covering the real folded polygon.
+ const bleed=mobile?0:12,topBleed=mobile?0:Math.ceil(w)+bleed;
+ if(!mobile)wrapper.style.inset="-"+topBleed+"px -"+bleed+"px -"+bleed+"px -"+bleed+"px";
+ const left=(mobile?0:sign===1?spread.getBoundingClientRect().width/2:0)+bleed;
  function layer(texture,kind){
   const wrap=document.createElement("div");wrap.className="adv-diagonal-paper "+kind;
-  wrap.style.cssText="left:"+left+"px;top:0;width:"+w+"px;height:"+h+"px";
+  wrap.style.cssText="left:"+left+"px;top:"+topBleed+"px;width:"+w+"px;height:"+h+"px";
   const art=texture.node.cloneNode(true);art.style.left="0";
   paperScrolls.push({art,scrollTops:texture.scrollTops});
   const shade=document.createElement("div");shade.className="adv-diagonal-crease-shade";
@@ -630,7 +636,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1205');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1206');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}

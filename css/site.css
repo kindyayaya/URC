@@ -372,6 +372,7 @@ button.raid-card[data-job-start]:is(:hover,:focus-visible){outline:2px solid #c6
 @media(max-width:480px){#archive-picker-button{gap:5px}.archive-picker-chevron{width:6px;height:6px}}
 
 .memory-byline a.memory-session-video{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
+.session-recording-link{color:var(--gold);text-decoration:underline;text-underline-offset:2px}
 
 /* V1.1.0: brand zh equal height (proportional scale up), reserve header bars to stop loading jump. */
 #brand-zh{font-size:.82em}
@@ -531,7 +532,7 @@ dialog.adv-dialog{border:1px solid #8f8055;border-radius:12px;background:#2b1a1c
 /* 冒險手帳：已驗收 B 版斜角捲頁，僅動畫期間建立圖層 */
 /* 桌面平展頁在固定書溝之下；真正捲起的背面、曲面可以遮住書溝。
    外層不建立 stacking context，讓兩種紙面分別與書溝比較 z-index。 */
-.adv-diagonal-curl-layer{position:absolute;inset:0;z-index:auto;pointer-events:none;overflow:visible}
+.adv-diagonal-curl-layer{position:absolute;inset:0;z-index:auto;pointer-events:none;overflow:hidden;overflow:clip}
 .adv-diagonal-curl-layer.mobile{z-index:13;overflow:hidden;border-radius:8px}
 .adv-diagonal-paper{position:absolute;z-index:15;transform-origin:0 0;will-change:transform,clip-path;pointer-events:none}
 .adv-diagonal-paper.front{z-index:13}
