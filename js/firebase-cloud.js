@@ -1,12 +1,11 @@
 // Version pinned to Firebase's documented CDN distribution.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { Timestamp, getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
-import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1206';
-const core=['players','raids','raidMembers','collections','sessions','badgeDefinitions','badgeIcons'];
-const all=[...core,'kudos'];
-const version='1.2.4';
+import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1208';
+import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1208';
+const version='1.2.8';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.
@@ -43,17 +42,26 @@ export function assertPlayerWritable(){
  if(publicMaintenance?.enabled)throw Error(MESSAGE);
 }
 
-export async function loadArchive(){
+export async function loadArchive({reusePublicCore=false}={}){
  main??=make('urc-collector');
- const meta=await getDocFromServer(doc(main.store,'siteMeta','main'));
- if(!meta.exists())throw Error('尚未初始化正式資料庫，請由管理者完成 setup.html 設定。');
- const m=meta.data();if(m.schemaVersion!==1||!Array.isArray(m.jobGroups))throw Error('Firestore 資料格式不相容');
- const entries=await Promise.all(all.map(async name=>{
-  const ref=collection(main.store,name);
-  const snap=await getDocsFromServer(core.includes(name)?ref:query(ref,where('published','==',true)));
-  return [name,snap.docs.map(d=>d.data())];
- }));
- const data={schemaVersion:1,restoreGeneration:m.restoreGeneration??0,coreContractVersion:m.coreContractVersion,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...Object.fromEntries(entries)};
+ const metaRef=doc(main.store,'siteMeta','main');
+ const readMeta=async()=>{
+  const meta=await getDocFromServer(metaRef);
+  if(!meta.exists())throw Error('尚未初始化正式資料庫，請由管理者完成 setup.html 設定。');
+  const m=meta.data();if(m.schemaVersion!==1||!Array.isArray(m.jobGroups))throw Error('Firestore 資料格式不相容');
+  return m;
+ };
+ const readCore=async()=>Object.fromEntries(await Promise.all(core.map(async name=>[
+  name,(await getDocsFromServer(collection(main.store,name))).docs.map(d=>d.data())
+ ])));
+ const readKudos=async()=> (await getDocsFromServer(query(collection(main.store,'kudos'),where('published','==',true)))).docs.map(d=>d.data());
+ const c=config();
+ const {meta:m,rows,kudos}=await loadPublicArchive({
+  readMeta,readCore,readKudos,getStorage:()=>globalThis.sessionStorage,
+  key:'urc.public-core:'+JSON.stringify([c.projectId,c.appId]),version,Timestamp,
+  reuse:reusePublicCore&&reuseOnNavigation(globalThis.performance)
+ });
+ const data={schemaVersion:1,restoreGeneration:m.restoreGeneration??0,coreContractVersion:m.coreContractVersion,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...rows,kudos};
  // A corrupted core dataset must not silently turn into an empty site.
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
  return {...data,raids:currentRaidLabels(data.raids)};

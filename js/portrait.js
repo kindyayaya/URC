@@ -1,3 +1,4 @@
+import {publicImages} from './public-image-cache.js?v=v1208';
 // Shared portrait editor: original is never uploaded, only cropped WebP.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function layoutFor(w,h){return Number(w)>Number(h)?'landscape':'portrait';}
@@ -9,7 +10,22 @@ export function portraitImage(p,c,legacy=''){
 }
 export function portraitButton(p,c,label='編輯肖像'){return `<button type="button" class="button portrait-edit" data-portrait-edit="${esc(JSON.stringify(portraitTarget(p,c)))}">${esc(label)}</button>`;}
 const cache=new Map();
-export function hydratePortraits(root,call){if(!call)return;for(const el of (root?.querySelectorAll?.('[data-portrait-load]')||[])){const t=JSON.parse(el.dataset.portraitLoad),key=JSON.stringify(t);if(!cache.has(key)){cache.set(key,Promise.resolve().then(()=>call({action:'read',...t})).then(d=>{if(d.version!==t.expectedVersion||typeof d.base64!=='string')throw Error('肖像已更新');return 'data:image/webp;base64,'+d.base64;}).catch(e=>{cache.delete(key);throw e;}));}cache.get(key).then(src=>{if(el.isConnected)el.src=src;}).catch(()=>{if(el.isConnected){el.alt='肖像讀取失敗，請重新整理';el.classList.add('portrait-failed');}});}}
+export function hydratePortraits(root,call,cacheContext=null){
+ if(!call)return;
+ for(const el of (root?.querySelectorAll?.('[data-portrait-load]')||[])){
+  const t=JSON.parse(el.dataset.portraitLoad),key=JSON.stringify([cacheContext?.scope||null,t]);
+  if(!cache.has(key)){
+   const fetchImage=async()=>{
+    const d=await call({action:'read',...t});
+    if(d.version!==t.expectedVersion||typeof d.base64!=='string')throw Error('肖像已更新');
+    return d;
+   };
+   const get=()=>cacheContext?publicImages.versioned({ctx:cacheContext,parts:['portrait',t.scope,t.playerId,t.raidId||'',t.collectionId||''],version:t.expectedVersion,max:1000000,fetchImage}):fetchImage().then(d=>d.base64);
+   cache.set(key,Promise.resolve().then(get).then(base64=>'data:image/webp;base64,'+base64).catch(e=>{cache.delete(key);throw e;}));
+  }
+  cache.get(key).then(src=>{if(el.isConnected)el.src=src;}).catch(()=>{if(el.isConnected){el.alt='肖像讀取失敗，請重新整理';el.classList.add('portrait-failed');}});
+ }
+}
 export function bindPortraitLayout(root){for(const el of (root?.querySelectorAll?.('.adaptive-portrait img.urc-portrait-image')||[])){const apply=()=>{if(!el.naturalWidth)return;el.closest('.adaptive-portrait').dataset.orientation=layoutFor(el.naturalWidth,el.naturalHeight);};el.addEventListener('load',apply);if(el.complete)apply();}}
 function cropRect(img,v){const x=Math.min(img.width-1,Math.floor(img.width*v.x/100)),y=Math.min(img.height-1,Math.floor(img.height*v.y/100));return {x,y,w:Math.max(1,Math.min(img.width-x,Math.round(img.width*v.w/100))),h:Math.max(1,Math.min(img.height-y,Math.round(img.height*v.h/100)))};}
 function draw(img,r,max){const c=document.createElement('canvas'),scale=Math.min(1,max/Math.max(r.w,r.h));c.width=Math.max(1,Math.round(r.w*scale));c.height=Math.max(1,Math.round(r.h*scale));c.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,c.width,c.height);return c;}

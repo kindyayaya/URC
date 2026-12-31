@@ -1,8 +1,9 @@
-// URC 冒險手帳（V1.2.6 前端）
+// URC 冒險手帳（V1.2.8 前端）
 // 資料層比照時光膠囊：cloud.capsuleCall('urcAdventureList' / 'urcAdventureWrite' / 'urcAdventureImage')
 // 後端尚未連接（function 不存在或呼叫失敗）時優雅降級為示範資料並標示，
 // GPT 接上後端後同一前端自動切正式資料，不需改程式。契約見 GPT交接說明.md。
-import {JOB_NAMES,jobName} from './job-names.js?v=v1206';
+import {JOB_NAMES,jobName} from './job-names.js?v=v1208';
+import {publicImages,imageCacheContext,validImageHash} from './public-image-cache.js?v=v1208';
 const JOB_CODES=Object.fromEntries(Object.entries(JOB_NAMES).map(([code,name])=>[name,code]));
 const CORE=["非典型小可愛","五月二七","悠弦","莉莉璐","心黎","熾堯","擎墨"];
 const JOB_ROLE={"騎士":"tank","戰士":"tank","暗黑騎士":"tank","絕槍戰士":"tank","白魔道士":"heal","占星術師":"heal","學者":"heal","賢者":"heal","武僧":"dps","龍騎士":"dps","忍者":"dps","武士":"dps","奪魂者":"dps","毒蛇劍士":"dps","吟遊詩人":"dps","機工士":"dps","舞者":"dps","黑魔道士":"dps","召喚士":"dps","赤魔道士":"dps","繪靈法師":"dps"};
@@ -107,6 +108,7 @@ function normalizePages(raw){
   runs:(p.runs||[]).map(r=>({
    runId:r.runId||"",date:String(r.date||"").slice(0,10),isFirstClear:!!r.isFirstClear,
    imageCount:Math.min(5,Math.max(0,Number(r.imageCount)||0)),
+   imageVersions:Array.isArray(r.imageVersions)?r.imageVersions.slice(0,5).map(v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)?v:null):[],
    participants:(r.participants||[]).map(x=>({playerId:x.playerId||"",displayName:x.displayName||x.name||"",job:x.job||"",role:x.role||"",jobs:Array.isArray(x.jobs)?x.jobs.filter(j=>typeof j==="string"&&ALL_JOBS.includes(j)):[]})),
    notes:(r.notes||[]).map(n=>({noteId:n.noteId||"",authorId:n.authorId||"",authorName:n.authorName||n.author||"",content:n.content||n.text||"",revision:n.revision??1,editable:!!n.editable,createdAt:n.createdAt||""}))
   })),
@@ -158,7 +160,7 @@ function pageHTML(p,side,fold){
  <div class="adv-scrollbox adv-runsBox">
  ${runs.map(r=>`<div class="adv-run"><span class="adv-date">${esc(r.date.slice(5).replace("-","/"))}</span>${r.participants.map(x=>esc(x.displayName)+"（"+esc(x.job)+"）").join("、")}${r.isFirstClear?'<span class="adv-first">初通關</span>':""}
  ${r.notes.map(noteHTML).join("")}
- ${r.imageCount?`<div class="adv-imgs">${Array.from({length:r.imageCount},(_,i)=>`<button type="button" class="adv-mini" data-adv-image="${esc(r.runId)}" data-index="${i}">截圖 ${i+1}</button>`).join("")}</div>`:""}
+ ${r.imageCount?`<div class="adv-imgs">${Array.from({length:r.imageCount},(_,i)=>`<button type="button" class="adv-mini" data-adv-image="${esc(r.runId)}" data-index="${i}" data-image-version="${esc(r.imageVersions?.[i]||'')}">截圖 ${i+1}</button>`).join("")}</div>`:""}
  <div><button type="button" class="adv-mini" data-note-add="${esc(p.pageId)}" data-run="${esc(r.runId)}" data-duty="${esc(pid(p))}">＋ 補一句</button></div></div>`).join("")||'<p class="adv-empty">還沒有場次紀錄。</p>'}
  ${(p.notes||[]).length?`<div class="adv-run">${p.notes.map(noteHTML).join("")}</div>`:""}
  </div></article>`;
@@ -444,9 +446,14 @@ function bindNoteButtons(){
   if(demoMode){toast("示範模式沒有截圖");return}
   b.disabled=true;
   try{
-   const d=await ctx.cloud.capsuleCall('urcAdventureImage',{runId:b.dataset.advImage,index:Number(b.dataset.index),playerId:ctx.active||''});
+   const runId=b.dataset.advImage,index=Number(b.dataset.index),version=validImageHash(b.dataset.imageVersion)?b.dataset.imageVersion:null;
+   const base64=await publicImages.versioned({ctx:imageCacheContext(ctx.db),parts:['adventure',runId,index],version,max:500000,fetchImage:async()=>{
+    const d=await ctx.cloud.capsuleCall('urcAdventureImage',{runId,index,playerId:ctx.active||'',...(version?{expectedVersion:version}:{})});
+    return {base64:d.base64,version:d.imageVersion};
+   }});
+   if(!b.isConnected)return;
    const img=document.createElement("img");img.className="adv-img";img.alt="通關截圖";
-   img.src='data:image/webp;base64,'+d.base64;b.replaceWith(img);
+   img.src='data:image/webp;base64,'+base64;b.replaceWith(img);
   }catch(e){toast("截圖讀取失敗："+e.message);b.disabled=false}
  });
 }
@@ -636,7 +643,7 @@ function openWrite(){
    previewUrl=URL.createObjectURL(file);previewImg.src=previewUrl;preview.hidden=false;
    ocrMsg.textContent="辨識中…";
    try{
-    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1206');
+    const {recognizePartyScreenshot}=await import('./party-ocr.js?v=v1208');
     const known=[];
     for(const p of ctx?.db?.players||[]){known.push({name:p.displayName,playerId:p.playerId});
      for(const a of p.aliases||[])known.push({name:typeof a==='string'?a:a.name,playerId:p.playerId})}
