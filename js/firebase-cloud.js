@@ -3,9 +3,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { Timestamp, getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
-import {MESSAGE,playerMutation,parseMaintenance} from './maintenance-ui.js?v=v1208';
-import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1208';
-const version='1.2.8';
+import {MESSAGE,playerMutation,parseMaintenance,archiveErrorText} from './maintenance-ui.js?v=v1209';
+import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1209';
+const version='1.2.9';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.
@@ -139,6 +139,7 @@ export async function capsuleCall(name,data,asAdmin=false){
  if(!asAdmin&&playerMutation(name,data))assertPlayerWritable();
  try{return (await httpsCallable(getFunctions(ctx.app,'asia-east1'),name,{timeout:name==='urcBackup'?310000:90000})(data)).data;}
  catch(err){
+  if(typeof err.message==='string')err.message=archiveErrorText(err.message);
   if(!asAdmin&&playerMutation(name,data)&&err.message?.includes(MESSAGE))window.dispatchEvent(new Event('urc-maintenance-blocked'));
   if(name==='urcKudos'&&err.message?.includes('全員通關'))err.message=err.message.replace('全員通關','團隊通關');
   throw err;

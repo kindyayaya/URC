@@ -1,5 +1,9 @@
 // Maintenance state is independent of the archive and never changes its layout on normal days.
-export const MESSAGE='紀念館維護中，暫停一般冒險者寫入。請保留內容，待維護結束後再送出。';
+export const MESSAGE='典藏館維護中，暫停一般冒險者寫入。請保留內容，待維護結束後再送出。';
+// Keep old deployed Functions compatible while presenting only the current venue name.
+export function archiveErrorText(message){
+ return typeof message==='string'?message.replace('紀念館維護中','典藏館維護中').replace('個人館設定格式錯誤','個人典藏館設定格式錯誤'):message;
+}
 export function playerMutation(name,data={}){
  return name==='urcAdventureWrite'||name==='urcCapsuleWrite'||name==='urcClaimClear'||name==='urcJobCollection'||
  (name==='urcKudos'&&data.action==='ceremony')||(name==='urcPortrait'&&data.action!=='read')||(name==='urcAccount'&&data.action==='change');

@@ -123,7 +123,7 @@ export function plan(db,action,f){
   const k=id(f.playerId),old=lookup(db,'players',k);need(!!old===!!f.editExisting,'永久代號已使用或已不存在，請重新選擇');const name=required(f.displayName,'請輸入玩家 ID',80),aliases=lines(f.aliases).map(x=>text(x,80));need(aliases.length<=20,'別名最多 20 個');need(new Set([name,...aliases].map(norm)).size===aliases.length+1,'玩家名稱或別名重複');
   need(!db.players.some(p=>p.playerId!==k&&([p.displayName,...(p.aliases||[])].some(a=>[name,...aliases].map(norm).includes(norm(a)))||p.urlAliases?.includes(k))),'玩家名稱、別名或永久代號已使用');
   need(['member','companion'].includes(f.memberType),'身分類型錯誤');
-  need(f.personalArchiveEnabled===undefined||typeof f.personalArchiveEnabled==='boolean','個人館設定格式錯誤');
+  need(f.personalArchiveEnabled===undefined||typeof f.personalArchiveEnabled==='boolean','個人典藏館設定格式錯誤');
   const update={playerId:k,displayName:name,aliases,memberType:f.memberType,active:!!f.active,...(f.personalArchiveEnabled===undefined?{}:{personalArchiveEnabled:f.personalArchiveEnabled}),joinedAt:old?.joinedAt??date(f.joinedAt),...(f.characterName===undefined?{}:{characterName:text(f.characterName,100)||null}),...(f.server===undefined?{}:{server:text(f.server,100)||null})};
   put('players',k,update);
   // Saving an existing active member (including a previously saved identity)
