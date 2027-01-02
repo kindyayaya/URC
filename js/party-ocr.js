@@ -325,7 +325,7 @@ function locateAdventureBadges(data,W,H,layout){
  }
  if(!best||best.score<.20)return null;
  const refined=refineAdventureBadgeCenters(data,W,H,layout,best.cx,best.oy);
- return {cx:best.cx,offset:best.oy,score:best.score,centers:refined?.centers??null,frameVerified:refined?.verified??0};
+ return {cx:best.cx,offset:best.oy,score:best.score,centers:refined?.centers??null,frameVerified:refined?.verified??0,verifiedRows:refined?.verifiedRows??null};
 }
 // Only trust frame alignment when at least five rows independently provide
 // consistent gold top/bottom edges. Preserve the prior crop for blurry recordings.
@@ -363,7 +363,7 @@ function refineAdventureBadgeCenters(data,W,H,{tops,scale},cx,offset){
  // Recheck outliers at the consensus center: do not accept a neighboring
  // glyph stroke as the border or count a projected center as a verified row.
  const aligned=tops.map((top,i)=>samples[i]&&Math.abs(samples[i].center-top-median)<=4*scale?samples[i]:findFrame(top+median,Math.round(4*scale)));
- return {verified:aligned.filter(Boolean).length,centers:tops.map((top,i)=>Math.round(aligned[i]?.center??top+median))};
+ return {verified:aligned.filter(Boolean).length,verifiedRows:aligned.map(Boolean),centers:tops.map((top,i)=>Math.round(aligned[i]?.center??top+median))};
 }
 function roleVotes(data,W,H,cx,cy,scale){
  const half=Math.max(2,Math.round(10.5*scale)), votes=[0,0,0],size=(2*half+1)**2;
@@ -736,8 +736,8 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
   const shrink = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
   const canvas = document.createElement('canvas');
   let W,H,data,layout,badges,icons;
-  // Video frames and game screenshots have different HUD sizes. Retry only
-  // when the initial Adventure pass cannot locate the list or identify any job.
+  // Video frames, full screenshots and cropped lists have different HUD sizes.
+  // Retry partial lists at smaller scales even when all visible jobs are known.
   const scan=ratio=>{
     W=Math.max(1,Math.round(bitmap.width*ratio));H=Math.max(1,Math.round(bitmap.height*ratio));
     canvas.width=W;canvas.height=H;
@@ -748,11 +748,15 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
     if(!adventureBadges)return layout?0:-1;
     const classify=()=>layout&&badges?layout.tops.map((top,i)=>classifyAdventureBadge(data,W,H,badges.cx,top,badges.offset,layout.scale,badges.centers?.[i]??null)):null;
     if(layout)badges=locateAdventureBadges(data,W,H,layout);
-    // Retain the verified R6 full-party path only when ALL 8 frames are supported.
+    // Establish row presence independently of exact job identification.
+    // Do not let an obscured frame or uncertain glyph discard an otherwise
+    // independently supported player row; never fill empty rows from color alone.
     const originalIcons=classify();
-    if(layout&&(badges?.frameVerified===layout.tops.length||
+    const supportedRows=layout&&originalIcons?.length===8&&badges?.frameVerified>=5&&
+      originalIcons.every((icon,i)=>badges.verifiedRows?.[i]||
+        (icon.role&&icon.confidence>=.35&&icon.score>=.30));
+    if(layout&&(badges?.frameVerified===layout.tops.length||supportedRows||
        (badges?.frameVerified===layout.tops.length-1&&originalIcons?.every(i=>i.job)))){
-      // An obscured frame edge is also acceptable if its glyph was confidently identified.
       icons=originalIcons;
     }else{
       const previousLayout=layout,previousBadges=badges,previousIcons=originalIcons;
@@ -775,9 +779,11 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
     // A sharply located badge column with missing jobs also merits a retry.
     // Do not repeatedly upscale low-resolution video badges just to force guesses.
     const complete=()=>!!icons?.length&&icons.every(x=>x.job);
-    if(adventureBadges&&(!layout||(!complete()&&(!icons?.some(x=>x.job)||badges?.score>=.62)))){
+    const partial=()=>!!layout&&layout.tops.length<8;
+    if(adventureBadges&&(!layout||partial()||(!complete()&&(!icons?.some(x=>x.job)||badges?.score>=.62)))){
       onStatus?.('正在重新定位隊伍列表與職業徽章…');
-      const attempts=[.8,1.25,.65,1.6].map(f=>Math.min(shrink*f,maxWidth/bitmap.width));
+      const factors=partial()&&complete()?[.8,.65,.5]:[.8,1.25,.65,1.6,.5];
+      const attempts=factors.map(f=>Math.min(shrink*f,maxWidth/bitmap.width));
       const used=new Set([Math.round(bitmap.width*shrink)]);
       for(const ratio of attempts){
         const width=Math.round(bitmap.width*ratio);
@@ -785,7 +791,7 @@ export async function recognizePartyScreenshot(file, { known = [], previous = []
         lastRatio=ratio;
         const score=scan(ratio);
         if(score>bestScore){bestScore=score;bestRatio=ratio;}
-        if(bestRatio===ratio&&complete())break; // every independently detected row has a job
+        if(bestRatio===ratio&&layout.tops.length===8&&complete())break; // full supported party
       }
       if(bestRatio!==lastRatio)scan(bestRatio);
     }

@@ -12,7 +12,7 @@ function stamp(m){
  const g=m.restoreGeneration??0;
  // Older/incomplete metadata can still be read from Firestore, but cannot authorize reuse.
  if(m.schemaVersion!==1||!validInt(m.adminRevision)||!validInt(g)||typeof m.coreContractVersion!=='string'||!m.coreContractVersion)return null;
- return JSON.stringify([m.schemaVersion,m.coreContractVersion,m.adminRevision,g]);
+ return JSON.stringify([m.schemaVersion,m.coreContractVersion,m.adminRevision,g,m.storyContractVersion??null]);
 }
 function encode(v,Timestamp){
  if(v instanceof Timestamp)return {[MARKER]:[v.seconds,v.nanoseconds]};

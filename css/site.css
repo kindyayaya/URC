@@ -591,3 +591,20 @@ dialog.maintenance-notice::backdrop{background:rgba(9,13,17,.62)}
 .maintenance-notice h2{margin:0 0 16px;color:#e3cc98;font-size:1.55rem}
 .maintenance-notice p{line-height:1.7;margin:0 0 12px;color:#ddd8cd}
 .maintenance-notice .actions{display:flex;justify-content:flex-end;margin-top:22px}
+
+/* V1.3 story chapters: D transition, no book edges. Static hero geometry. */
+.story-hero-copy{min-width:0}
+.story-collection-row{display:flex;align-items:baseline;gap:clamp(10px,1.3vw,18px);min-width:0;white-space:nowrap}
+.story-number-slot{position:relative;display:inline-block;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.story-number-slot:before{content:attr(data-number-sample);visibility:hidden}
+.story-number-slot>span{position:absolute;inset-inline-start:0;top:0;white-space:nowrap}
+.story-name-inline{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;font-style:normal;font-family:Georgia,"Noto Serif TC","Microsoft JhengHei",serif;font-size:inherit}
+.story-hero .story-date{white-space:nowrap}
+.story-pagination{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:12px;font-size:.83rem;color:var(--muted)}
+.story-pagination button:first-child{justify-self:start}
+.story-pagination button:last-child{justify-self:end}
+.story-pagination button{min-height:40px}
+.story-pagination[aria-busy=true] button{pointer-events:none}
+@media(max-width:520px){.story-pagination{gap:6px;font-size:.74rem}.story-pagination .button{font-size:.78rem;padding:7px 9px}.story-collection-row{gap:8px}}
+
+.story-card-label{color:var(--gold);font-size:.82rem;margin-top:6px}

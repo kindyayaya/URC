@@ -3,9 +3,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { Timestamp, getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
-import {MESSAGE,playerMutation,parseMaintenance,archiveErrorText} from './maintenance-ui.js?v=v1209';
-import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1209';
-const version='1.2.9';
+import {MESSAGE,playerMutation,parseMaintenance,archiveErrorText} from './maintenance-ui.js?v=v1300';
+import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1300';
+const version='1.3.0';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.
@@ -61,7 +61,7 @@ export async function loadArchive({reusePublicCore=false}={}){
   key:'urc.public-core:'+JSON.stringify([c.projectId,c.appId]),version,Timestamp,
   reuse:reusePublicCore&&reuseOnNavigation(globalThis.performance)
  });
- const data={schemaVersion:1,restoreGeneration:m.restoreGeneration??0,coreContractVersion:m.coreContractVersion,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...rows,kudos};
+ const data={schemaVersion:1,restoreGeneration:m.restoreGeneration??0,coreContractVersion:m.coreContractVersion,storyContractVersion:m.storyContractVersion,siteVersion:version,jobGroups:m.jobGroups,restoredTeamRituals:m.restoredTeamRituals||{},memories:[],...rows,kudos};
  // A corrupted core dataset must not silently turn into an empty site.
  if(!data.raids.length)throw Error('正式資料庫沒有副本資料');
  return {...data,raids:currentRaidLabels(data.raids)};
@@ -126,11 +126,11 @@ export async function loadAdminArchive(){
  const entries=await Promise.all(core.map(async name=>[name,(await getDocsFromServer(collection(admin.store,name))).docs.map(d=>d.data())]));
  const after=await getDocFromServer(ref),revision=before.data().adminRevision??0;
  if(!after.exists()||(after.data().adminRevision??0)!==revision)throw Error('資料剛被更新，請重新載入');
- const data={schemaVersion:1,restoreGeneration:before.data().restoreGeneration??0,coreContractVersion:before.data().coreContractVersion,jobGroups:before.data().jobGroups,revision,...Object.fromEntries(entries)};
+ const data={schemaVersion:1,restoreGeneration:before.data().restoreGeneration??0,coreContractVersion:before.data().coreContractVersion,storyContractVersion:before.data().storyContractVersion,jobGroups:before.data().jobGroups,revision,...Object.fromEntries(entries)};
  return {...data,raids:currentRaidLabels(data.raids)};
 }
 export async function commitAdminChanges(revision,action,form,requestId,restoreGeneration){
- return capsuleCall('urcCoreAdmin',{revision,action,form,requestId,restoreGeneration:restoreGeneration??0,contract:'CORE-1'},true);
+ return capsuleCall('urcCoreAdmin',{revision,action,form,requestId,restoreGeneration:restoreGeneration??0,contract:'CORE-1',storyContract:'STORY-1'},true);
 }
 export async function capsuleCall(name,data,asAdmin=false){
  const ctx=asAdmin?(admin??=make('urc-admin')):(main??=make('urc-collector'));
