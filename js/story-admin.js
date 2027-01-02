@@ -1,4 +1,4 @@
-import {raidRoots,storiesFor,storyRoster,storyLabel,storyName,archiveNumbers,newestStory,canDeleteStory} from './story-model.js?v=v1300';
+import {raidRoots,storiesFor,storyRoster,storyLabel,storyName,archiveNumbers,newestStory,canDeleteStory} from './story-model.js?v=v1301';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v??'').normalize('NFKC').trim().toLowerCase();
 const opt=(id,label,selected)=>'<option value="'+esc(id)+'" '+(selected?'selected':'')+'>'+esc(label)+'</option>';

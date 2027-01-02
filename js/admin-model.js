@@ -1,4 +1,4 @@
-import {STORY_ACTIONS,STORY_VERSION,planStory,canonicalRaidId,storyExists} from './story-model.js?v=v1300';
+import {STORY_ACTIONS,STORY_VERSION,planStory,canonicalRaidId,storyExists} from './story-model.js?v=v1301';
 // Pure domain validation and change planning. No network or browser dependencies.
 export const CORE=['players','raids','raidMembers','collections','sessions','badgeDefinitions'];
 export const ROLES=['MT','ST','H1','H2','D1','D2','D3','D4'];

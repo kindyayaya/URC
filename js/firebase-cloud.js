@@ -3,9 +3,9 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import { Timestamp, getFirestore, collection, doc, onSnapshot, getDocFromServer, getDocsFromServer, query, where, writeBatch, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
-import {MESSAGE,playerMutation,parseMaintenance,archiveErrorText} from './maintenance-ui.js?v=v1300';
-import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1300';
-const version='1.3.0';
+import {MESSAGE,playerMutation,parseMaintenance,archiveErrorText} from './maintenance-ui.js?v=v1301';
+import {PUBLIC_CORE as core,loadPublicArchive,reuseOnNavigation} from './public-archive-cache.js?v=v1301';
+const version='1.3.1';
 // Compatibility for the two approved historical Chinese raid labels.
  // Reads expose the new display labels without silently modifying Firestore.
  // A later custom name chosen by the administrator is preserved.

@@ -1,4 +1,4 @@
-import {publicImages} from './public-image-cache.js?v=v1300';
+import {publicImages} from './public-image-cache.js?v=v1301';
 // Shared portrait editor: original is never uploaded, only cropped WebP.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function layoutFor(w,h){return Number(w)>Number(h)?'landscape':'portrait';}

@@ -1,6 +1,6 @@
 // Read-only projections. Never synthesize a collection ID or mutate a saved record.
-import {STORY_VERSION,canonicalRaidId,raidRoots,storiesFor,newestStory,storyLabel} from './story-model.js?v=v1300';
-import {firstParty} from './admin-model.js?v=v1300';
+import {STORY_VERSION,canonicalRaidId,raidRoots,storiesFor,newestStory,storyLabel} from './story-model.js?v=v1301';
+import {firstParty} from './admin-model.js?v=v1301';
 export const storyMode=db=>db?.storyContractVersion===STORY_VERSION;
 export const publicRoot=(db,r)=>storyMode(db)?db.raids.find(x=>x.raidId===canonicalRaidId(r))||r:r;
 export const publicRoots=db=>storyMode(db)?raidRoots(db):db.raids;
